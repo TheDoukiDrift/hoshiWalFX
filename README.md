@@ -1,5 +1,7 @@
 # HoshiWalFX
 
+[Changelog](CHANGELOG.md)
+
 HoshiWalFX adds two wallpaper transitions from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots) to DMS. **Contagion** reveals pixelated patches with glowing edges. **Outline** draws the subject's silhouette, fills it in, then reveals the background. DMS still picks the wallpaper, renders it at rest and manages the palette; the plugin only draws during a change.
 
 ![Contagion captured mid-transition in nested Niri](docs/registry/contagion.png)

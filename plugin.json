@@ -2,7 +2,7 @@
     "id": "hoshiWalFX",
     "name": "HoshiWalFX",
     "description": "Contagion and character Outline transitions for DMS wallpapers and video posters.",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "author": "TheDoukiDrift",
     "type": "daemon",
     "capabilities": ["daemon", "wallpaper"],
