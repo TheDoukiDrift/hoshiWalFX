@@ -45,7 +45,15 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
         env[f"XDG_{key}_HOME"] = str(directory)
     conf = work / "config/dms/plugins"
     conf.mkdir(parents=True)
-    (conf / "hoshiWalFX").symlink_to(ROOT, target_is_directory=True)
+    if picker:
+        plugin = conf / "hoshiWalFX"
+        shutil.copytree(ROOT, plugin, ignore=shutil.ignore_patterns(".git", ".superpowers", "__pycache__"))
+        manifest = json.loads((plugin / "plugin.json").read_text())
+        manifest["component"] = "./SmokeHost.qml"
+        (plugin / "plugin.json").write_text(json.dumps(manifest))
+        shutil.copy(plugin / "tests/SmokeHost.qml", plugin)
+    else:
+        (conf / "hoshiWalFX").symlink_to(ROOT, target_is_directory=True)
     cfg = work / "config/niri/config.kdl"
     cfg.parent.mkdir()
     cfg.write_text('hotkey-overlay {\n skip-at-startup\n}\n' + (
@@ -72,7 +80,7 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
     prefs = {"wallpaperPath": str(wallpapers / "from.png")}
     if picker:
         for i in range(40):
-            Image.new("RGB", (640, 360), (40 + 4*i, 150 - 3*i, 100 + 3*i)).save(wallpapers / f"scene {i:02}.png")
+            Image.new("RGB", (320, 480) if i % 3 == 0 else (640, 360), (40 + 4*i, 150 - 3*i, 100 + 3*i)).save(wallpapers / f"scene {i:02}.png")
     if picker or outline_runtime:
         prefs["wallpaperFolders"] = [{"path": str(wallpapers), "recursive": False}]
     if outline_runtime:
@@ -160,7 +168,8 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
 
                 toggle()
                 wait_for(opened, ui)
-                for mode in ("slant", "grid", "hex", "vinyl"):
+                modes = ("slant", "grid", "hex", "vinyl", "coverflow", "deck", "cinema")
+                for mode in modes:
                     if mode != "slant":
                         keys("-k", "Tab")
                     time.sleep(0.5)
@@ -172,6 +181,11 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
                         assert corner[0] > 120 and corner[1] < 55, (mode, corner)
                         colors = np.asarray(img.convert("RGB"), dtype=np.int16)
                         assert np.all(np.abs(colors - RED) <= 3, axis=-1).mean() > 0.005, mode
+                        if mode == "coverflow":
+                            radius = int(min(h * .448, w * .2752) * .46)
+                            center = colors[h//2-radius:h//2+radius, w//2-int(radius*1.28):w//2+int(radius*1.28)]
+                            assert np.all(np.abs(center - RED) <= 3, axis=-1).mean() > .99, "rotated cover"
+                assert len({(work / f"{mode}.png").read_bytes() for mode in modes}) == 7
                 keys("-k", "Tab", "-k", "Right", "-k", "space")
                 wait_for(lambda: sample()[GREEN] > 0.95, ui)
                 keys("-k", "space")
@@ -183,6 +197,11 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
                 assert json.loads((conf.parent / "plugin_settings.json").read_text())["hoshiWalFX"]["pickerView"] == "slant"
                 keys("-k", "Right", "-k", "Escape")
                 wait_for(lambda: not opened() and sample()[RED] > 0.95, ui)
+                ipc("wallfxTest", "settings")
+                time.sleep(0.65)
+                sample()
+                shutil.copy(work / "frame.png", work / "settings.png")
+                assert ipc("wallfxTest", "choose", "vinyl") == "vinyl"
                 toggle()
                 wait_for(opened, ui)
                 time.sleep(0.5)

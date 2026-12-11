@@ -5,6 +5,7 @@ import qs.DCommon.Widgets
 import qs.Modules.Plugins
 import qs.Widgets
 import "." as WallFx
+import "PickerState.js" as Picker
 
 PluginSettings {
     id: root
@@ -40,16 +41,43 @@ PluginSettings {
         defaultValue: "contagion"
     }
 
-    SelectionSetting {
-        settingKey: "pickerView"
-        label: qsTr("Wallpaper library view")
-        options: [
-            {label: "Grid", value: "grid"},
-            {label: "Hex", value: "hex"},
-            {label: "Vinyl", value: "vinyl"},
-            {label: "Slant", value: "slant"}
-        ]
-        defaultValue: "slant"
+    StyledText {
+        text: qsTr("Overlay style")
+        color: Theme.surfaceText
+        font.bold: true
+    }
+    PickerStyles {
+        width: parent ? parent.width : 0
+        current: Picker.view(SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "slant"))
+        onChosen: key => root.saveValue("pickerView", key)
+    }
+    SliderSetting {
+        settingKey: "pickerDim"
+        label: qsTr("Background dimming")
+        maximum: 80
+        defaultValue: 14
+        unit: "%"
+    }
+    SliderSetting {
+        settingKey: "pickerScale"
+        label: qsTr("Thumbnail scale")
+        minimum: 70
+        maximum: 130
+        defaultValue: 100
+        unit: "%"
+    }
+    SliderSetting {
+        settingKey: "pickerSpeed"
+        label: qsTr("Overlay animation speed")
+        description: qsTr("Set to zero to disable motion.")
+        maximum: 200
+        defaultValue: 100
+        unit: "%"
+    }
+    ToggleSetting {
+        settingKey: "pickerAutoplay"
+        label: qsTr("Play selected video silently")
+        defaultValue: true
     }
 
     StyledText {

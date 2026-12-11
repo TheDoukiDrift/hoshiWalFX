@@ -4,25 +4,29 @@ import QtQuick.Effects
 
 Item {
     id: tile
-    required property real offset
     required property string mode
     required property bool selected
     required property url imageUrl
     property url videoUrl
+    property int motion: 0
+    property real slantWidth: 0
     signal picked()
     readonly property bool vinyl: mode === "vinyl"
+    readonly property bool masked: vinyl || mode === "hex"
+    readonly property real shear: slantWidth ? 0.07 : 0
+    transform: Matrix4x4 {
+        matrix: Qt.matrix4x4(1, -tile.shear, 0, tile.height * tile.shear / 2,
+                             0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+    }
 
     Item {
         id: frame
-        x: tile.offset + 4
-        y: 4
-        width: tile.width - 8
-        height: tile.height * (tile.mode === "hex" ? 4/3 : 1) - 8
+        anchors.fill: parent
         Canvas {
             id: shape
             anchors.fill: parent
             visible: false
-            layer.enabled: true
+            layer.enabled: tile.masked
             property string mode: tile.mode
             onModeChanged: requestPaint()
             onPaint: {
@@ -48,16 +52,18 @@ Item {
         }
         Rectangle {
             anchors.fill: parent
-            color: tile.selected ? "white" : hit.containsMouse ? "#ccffffff" : "transparent"
-            layer.enabled: tile.mode !== "grid"
+            color: tile.mode === "deck" || tile.selected ? "white" : hit.containsMouse ? "#ccffffff" : "transparent"
+            layer.enabled: tile.masked
             layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
         }
         Rectangle {
             id: disc
             anchors.fill: parent
-            anchors.margins: tile.selected ? 2 : 1
+            anchors.margins: tile.mode === "deck" ? 8 : tile.selected ? 2 : hit.containsMouse ? 1 : 0
+            anchors.bottomMargin: tile.mode === "deck" ? 22 : anchors.margins
+            clip: true
             color: "#181b21"
-            layer.enabled: tile.mode !== "grid"
+            layer.enabled: tile.masked
             layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
             Repeater {
                 model: tile.vinyl ? 9 : 0
@@ -72,13 +78,25 @@ Item {
                 }
             }
             Image {
+                id: artwork
                 anchors.centerIn: parent
-                width: parent.width * (tile.vinyl ? 0.64 : 1)
+                width: tile.slantWidth ? tile.slantWidth + tile.height * tile.shear : parent.width * (tile.vinyl ? 0.64 : 1)
                 height: parent.height * (tile.vinyl ? 0.64 : 1)
+                transform: Matrix4x4 {
+                    matrix: Qt.matrix4x4(1, tile.shear, 0, -tile.height * tile.shear / 2,
+                                         0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+                }
+                RotationAnimator on rotation {
+                    running: tile.vinyl && tile.selected && tile.motion > 0
+                    onStopped: artwork.rotation = 0
+                    from: 0; to: 360
+                    duration: Math.max(1, tile.motion * 60)
+                    loops: Animation.Infinite
+                }
                 source: tile.imageUrl
                 asynchronous: true
-                sourceSize.width: 420
-                sourceSize.height: 420
+                sourceSize.width: Math.max(1, Math.ceil(width * 1.5))
+                sourceSize.height: Math.max(1, Math.ceil(height * 1.5))
                 fillMode: Image.PreserveAspectCrop
                 clip: true
                 layer.enabled: tile.vinyl
@@ -87,6 +105,20 @@ Item {
                     anchors.fill: parent
                     source: tile.videoUrl.toString() ? "PickerVideo.qml" : ""
                     onLoaded: item.clip = Qt.binding(() => tile.videoUrl)
+                }
+            }
+            Rectangle {
+                visible: tile.vinyl
+                anchors.centerIn: parent
+                width: disc.width * 1.5
+                height: disc.height * 1.5
+                rotation: -32
+                gradient: Gradient {
+                    GradientStop { position: 0.28; color: "transparent" }
+                    GradientStop { position: 0.39; color: "#33ffffff" }
+                    GradientStop { position: 0.52; color: "transparent" }
+                    GradientStop { position: 0.72; color: "#15ffffff" }
+                    GradientStop { position: 0.78; color: "transparent" }
                 }
             }
             Rectangle {

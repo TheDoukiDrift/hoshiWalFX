@@ -31,3 +31,12 @@ test("history promotes a duplicate and evicts the oldest entry at 50", () => {
     assert.equal(history.at(-1), "/a 1");
     assert.equal(new Set(history).size, 50);
 });
+
+test("gallery keeps portrait and landscape proportions and handles unknown sizes", () => {
+    const rows = picker.rows([0.5, 1.5, 0], 206, 100, false);
+    assert.equal(rows[0].cells.length, 2);
+    assert.equal(rows[0].cells[0].width, 50);
+    assert.equal(rows[0].cells[1].width, 150);
+    assert.equal(rows[1].cells[0].width, 100 * (16 / 9));
+    assert.equal(picker.rows([], 0, 100, true).length, 0);
+});

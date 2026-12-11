@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-only
+pragma ComponentBehavior: Bound
+import QtQuick
+
+Item {
+    id: film
+    required property var picker
+    readonly property string style: picker.view
+    readonly property bool slant: style === "slant"
+    readonly property bool vinyl: style === "vinyl"
+    readonly property bool cover: style === "coverflow"
+    readonly property bool deck: style === "deck"
+    readonly property bool cinema: style === "cinema"
+    readonly property int focusIndex: picker.index
+    readonly property int limit: slant ? 15 : deck ? 5 : 9
+    readonly property int count: Math.min(limit, picker.files.length)
+    readonly property real cardHeight: Math.min(height * (cinema ? 0.18 : slant ? 0.515 : 0.64) * picker.zoom,
+                                               width * (cinema ? 0.083 : vinyl ? 0.44 : deck ? 0.42 : 0.32))
+    readonly property real expanded: cardHeight * (vinyl ? 1 : cover ? 1.28 : 16/9)
+    readonly property real narrow: (width - expanded) / 14
+    readonly property real pitch: cinema ? expanded + 8 : vinyl ? expanded * 0.54 : expanded * 0.34
+    property int destination: 0
+    property real position: destination
+    property int previous: -1
+    onFocusIndexChanged: {
+        let delta = focusIndex - previous;
+        if (Math.abs(delta) > picker.files.length / 2)
+            delta -= Math.sign(delta) * picker.files.length;
+        if (previous >= 0 && focusIndex >= 0 && Math.abs(delta) <= (limit - 1)/2)
+            destination += delta;
+        previous = focusIndex;
+    }
+    Behavior on position { NumberAnimation { duration: film.picker.motion; easing.type: Easing.OutCubic } }
+    function edge(slot) {
+        return width / 2 + slot * narrow + Math.max(-0.5, Math.min(0.5, slot)) * (expanded - narrow);
+    }
+    Loader {
+        active: film.cinema
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(film.width, (film.height - film.cardHeight - 22) * film.picker.aspect)
+        height: width / film.picker.aspect
+        y: (film.height - film.cardHeight - 22 - height) / 2
+        sourceComponent: PickerTile {
+            mode: "cinema"
+            selected: true
+            imageUrl: film.picker.poster(film.picker.selected)
+            videoUrl: film.picker.clipUrl
+            onPicked: film.picker.pick(film.focusIndex)
+        }
+    }
+    Item {
+        width: parent.width
+        height: film.cardHeight
+        y: film.cinema ? parent.height - height : (parent.height - height)/2
+        clip: film.cinema
+        Repeater {
+            model: film.count
+            Item {
+                id: card
+                required property int index
+                // Recycle only the outer slots. The active card keeps its texture while moving.
+                readonly property int span: Math.max(1, film.count)
+                readonly property int turn: index - span * Math.floor((index - film.position)/span + 0.5)
+                readonly property real slot: turn - film.position
+                readonly property real depth: Math.abs(slot)
+                readonly property int length: Math.max(1, film.picker.files.length)
+                readonly property int fileIndex: ((film.focusIndex + turn - film.destination) % length + length) % length
+                readonly property bool chosen: fileIndex === film.focusIndex
+                readonly property real side: Math.max(-1, Math.min(1, slot))
+                readonly property real offsetX: film.deck ? slot * width * 0.058
+                    : film.cover ? side * width * 0.52 + slot * Math.min(film.pitch, film.width * 0.116)
+                    : slot * film.pitch
+                width: film.slant ? film.edge(slot + 0.5) - film.edge(slot - 0.5) : film.expanded
+                height: film.cardHeight
+                x: film.slant ? film.edge(slot - 0.5) : (film.width - width)/2 + offsetX
+                y: film.deck ? -depth * height * 0.07 : film.vinyl ? Math.min(1, depth) * height * 0.09 : 0
+                z: 10 - depth
+                scale: film.cinema || film.slant ? 1 : 1 - Math.min(depth, 4) * (film.vinyl ? 0.111 : 0.064)
+                opacity: film.slant ? 1 - 0.57 * Math.pow(depth / 7.5, 2)
+                    : Math.max(0, 1 - depth * (film.deck ? 0.23 : 0.17))
+                rotation: film.deck ? slot * 6.5 : 0
+                transform: Rotation {
+                    origin.x: card.width / 2
+                    origin.y: card.height / 2
+                    axis { x: 0; y: 1; z: 0 }
+                    angle: film.cover ? -card.side * 59 : 0
+                }
+                PickerTile {
+                    anchors.fill: parent
+                    mode: film.style
+                    selected: card.chosen
+                    motion: film.picker.motion
+                    slantWidth: film.slant ? film.expanded : 0
+                    imageUrl: film.picker.poster(film.picker.files[card.fileIndex])
+                    videoUrl: card.chosen && !film.cinema ? film.picker.clipUrl : ""
+                    onPicked: film.picker.pick(card.fileIndex)
+                }
+            }
+        }
+    }
+}
