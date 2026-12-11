@@ -40,6 +40,18 @@ PluginSettings {
         defaultValue: "contagion"
     }
 
+    SelectionSetting {
+        settingKey: "pickerView"
+        label: qsTr("Wallpaper library view")
+        options: [
+            {label: "Grid", value: "grid"},
+            {label: "Hex", value: "hex"},
+            {label: "Vinyl", value: "vinyl"},
+            {label: "Slant", value: "slant"}
+        ]
+        defaultValue: "grid"
+    }
+
     StyledText {
         width: parent ? parent.width : implicitWidth
         text: qsTr("Outline uses a local 214 MiB model. Setup also downloads its Python dependencies. Your wallpapers stay on this device.")

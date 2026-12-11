@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.Common
 import qs.Modules.Plugins
 import qs.Services
@@ -15,6 +16,20 @@ PluginComponent {
         WallFx.OutlineService.start();
     }
     Component.onDestruction: WallFx.OutlineService.stop()
+
+    IpcHandler {
+        target: "hoshiWalFX"
+        function toggle(): void {
+            picker.active = !picker.active && !IdleService.isShellLocked;
+        }
+    }
+
+    LazyLoader {
+        id: picker
+        WallpaperPicker {
+            onDismiss: picker.active = false
+        }
+    }
 
     Connections {
         target: SessionData

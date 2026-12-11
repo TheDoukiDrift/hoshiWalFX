@@ -27,7 +27,7 @@ def wait_for(probe, process):
     raise RuntimeError(f"timed out waiting for PID {process.pid}; exit={process.poll()}")
 
 
-def main(shell, work, backdrop, outline_runtime, video):
+def main(shell, work, backdrop, outline_runtime, video, picker):
     runtime = work / "run"
     runtime.mkdir(mode=0o700)
     env = os.environ.copy()
@@ -70,8 +70,12 @@ def main(shell, work, backdrop, outline_runtime, video):
     session = work / "state/dms/session.json"
     session.parent.mkdir()
     prefs = {"wallpaperPath": str(wallpapers / "from.png")}
-    if outline_runtime:
+    if picker:
+        for i in range(40):
+            Image.new("RGB", (640, 360), (40 + 4*i, 150 - 3*i, 100 + 3*i)).save(wallpapers / f"scene {i:02}.png")
+    if picker or outline_runtime:
         prefs["wallpaperFolders"] = [{"path": str(wallpapers), "recursive": False}]
+    if outline_runtime:
         (conf.parent / "plugin_settings.json").write_text(json.dumps({
             "hoshiWalFX": {"enabled": False, "transition": "outline"}
         }))
@@ -144,6 +148,49 @@ def main(shell, work, backdrop, outline_runtime, video):
             except RuntimeError:
                 subprocess.run(["niri", "msg", "layers"], env=env, check=False)
                 raise
+            if picker:
+                def toggle():
+                    ipc("hoshiWalFX", "toggle")
+
+                def keys(*args):
+                    subprocess.run(["wtype", *args], env=env, check=True)
+
+                def opened():
+                    return "hoshiwalfx-picker" in layers()
+
+                toggle()
+                wait_for(opened, ui)
+                for mode in ("grid", "hex", "vinyl", "slant"):
+                    if mode != "grid":
+                        keys("-k", "Tab")
+                    time.sleep(0.5)
+                    sample()
+                    shutil.copy(work / "frame.png", work / f"{mode}.png")
+                keys("-k", "End")
+                time.sleep(0.5)
+                sample()
+                shutil.copy(work / "frame.png", work / "end.png")
+                assert json.loads((conf.parent / "plugin_settings.json").read_text())["hoshiWalFX"]["pickerView"] == "slant"
+                keys("-k", "Right", "-k", "Escape")
+                wait_for(lambda: not opened() and sample()[RED] > 0.95, ui)
+                toggle()
+                wait_for(opened, ui)
+                time.sleep(0.5)
+                if video:
+                    keys("-k", "slash", "blue loop")
+                    time.sleep(1)
+                    sample()
+                    shutil.copy(work / "frame.png", work / "preview.png")
+                    keys("-k", "Escape")
+                    wait_for(lambda: not opened(), ui)
+                    toggle()
+                    wait_for(opened, ui)
+                    time.sleep(0.5)
+                keys("-k", "slash", "to wall", "-k", "Return")
+                wait_for(lambda: "hoshiwalfx" not in layers() and sample()[BLUE] > 0.95, ui)
+                assert "hoshiWalFX/" not in (work / "dms.log").read_text(), "check plugin diagnostics in dms.log"
+                print("Picker cancel and search/apply passed")
+                return
             if video:
                 def no_layer():
                     return "hoshiwalfx" not in layers()
@@ -236,7 +283,8 @@ if __name__ == "__main__":
     parser.add_argument("--backdrop", action="store_true", help="use a transparent workspace over the DMS backdrop")
     parser.add_argument("--outline-runtime", type=Path, help="test Outline using a prepared runtime and synthetic cached maps")
     parser.add_argument("--video", action="store_true", help="test transitions to, from and between native video wallpapers")
+    parser.add_argument("--picker", action="store_true", help="exercise the overlay with wtype")
     args = parser.parse_args()
     if args.video and args.outline_runtime:
         parser.error("--video and --outline-runtime are separate smoke scenarios")
-    main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime, args.video)
+    main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime, args.video, args.picker)

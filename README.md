@@ -2,7 +2,7 @@
 
 [Changelog](CHANGELOG.md)
 
-HoshiWalFX adds two wallpaper transitions from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots) to DMS. **Contagion** reveals pixelated patches with glowing edges. **Outline** draws the subject's silhouette, fills it in, then reveals the background. DMS still picks the wallpaper, renders it at rest and manages the palette; the plugin only draws during a change.
+HoshiWalFX adds two wallpaper transitions from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots) to DMS. **Contagion** reveals pixelated patches with glowing edges. **Outline** draws the subject's silhouette, fills it in, then reveals the background. Both work with the native picker, IPC and the optional HoshiWalFX overlay. DMS renders the wallpaper at rest and manages the palette.
 
 ![Contagion captured mid-transition in nested Niri](docs/registry/contagion.png)
 
@@ -21,6 +21,16 @@ dms ipc call plugins enable hoshiWalFX
 Keep the native wallpaper enabled and use **Fill**. Change a static wallpaper through the usual DMS picker or `dms ipc call wallpaper set /absolute/path/to/image.jpg`. No Niri rule is required by the plugin. In Overview and on the lock screen, DMS draws the wallpaper without the effect.
 
 The effect is skipped on first load, on unsupported sources such as solid colors, and in other fill modes. For video wallpapers, the transition uses the native DMS poster; DMS still runs the player. A playing frame can look different from its poster. If DMS cannot extract a poster, the plugin leaves that change to DMS. A desktop widget on the same layer may be covered while the effect is visible. The plugin does not add a transition to the built-in DMS menu.
+
+## Open the wallpaper library
+
+Configure wallpaper folders in DMS. Bind `dms ipc call hoshiWalFX toggle` to a shortcut, for example in Niri:
+
+```kdl
+Mod+R repeat=false { spawn "dms" "ipc" "call" "hoshiWalFX" "toggle"; }
+```
+
+Press **Tab** to cycle Grid, Hex, Vinyl and Slant. The last view is saved in plugin settings. Use **/** to search, arrows or a click to select, **Enter** to apply and **Esc** to cancel. Folder, media and sort buttons cycle their options. With per-monitor wallpapers enabled, click the output name to change the target; otherwise the selection applies globally. Only the selected video plays in the muted preview (requires Qt Multimedia).
 
 ## Set up Outline
 
@@ -53,5 +63,7 @@ dbus-run-session -- python3 tests/niri-smoke.py \
 Pass `--outline-runtime /path/to/outline/runtime` to exercise Outline with a synthetic silhouette and a prewarmed cache. Run the test with the runtime's `bin/python` for the extra image dependencies.
 
 Pass `--video` instead to test all three video handoffs. This test needs FFmpeg to build local clips and to let DMS generate their posters.
+
+Use `--picker` with `wtype` for overlay navigation, cancellation and applying a search result. Add `--video` for the muted preview fixture.
 
 See [NOTICE](NOTICE) for upstream attribution and [LICENSE](LICENSE) for GPL-3.0.

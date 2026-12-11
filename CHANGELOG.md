@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Added `dms ipc call hoshiWalFX toggle` to browse the DMS library in Grid, Hex, Vinyl or Slant view. The view is shared with plugin settings.
+- Added search, folder and media filters, sorting, monitor targeting in per-monitor mode and muted video preview. Only Apply or Enter changes the wallpaper.
+
 ## 0.5.0
 
 - Added the Outline transition and a transition selector in DMS plugin settings.
