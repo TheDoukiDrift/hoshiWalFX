@@ -1,0 +1,61 @@
+import runpy
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class OutlineMapsTest(unittest.TestCase):
+    def worker(self):
+        file = ROOT / "tools/outline-maps.py"
+        self.assertTrue(file.is_file(), "missing Outline map worker")
+        return runpy.run_path(str(file))
+
+    def test_maps_encode_contour_fill_and_outside(self):
+        worker = self.worker()
+        mask = Image.new("L", (160, 120))
+        ImageDraw.Draw(mask).ellipse((35, 18, 123, 108), fill=255)
+        field, line = worker["make_maps"](np.asarray(mask, dtype=np.float32) / 255, 7)
+        self.assertEqual(field.shape, (120, 160, 3))
+        self.assertEqual(line.shape, field.shape)
+        self.assertEqual(field.dtype, np.uint8)
+        self.assertLess(field[64, 80, 2], 128)
+        self.assertGreater(field[2, 2, 2], 127)
+        self.assertGreater(field[64, 80, 1], field[22, 80, 1])
+        self.assertGreater(line[18, 79, 0], 0)
+        self.assertEqual(line[64, 80, 0], 0)
+        outside = line[..., 1].astype(np.uint16) * 256 + line[..., 2]
+        self.assertGreater(outside[2, 2], outside[13, 80])
+
+    def test_rejects_empty_and_full_masks(self):
+        worker = self.worker()
+        for value in (0, 1):
+            self.assertIsNone(worker["make_maps"](np.full((120, 160), value, dtype=np.float32), 7))
+
+    def test_only_complete_results_match_the_content_fingerprint(self):
+        worker = self.worker()
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            path = cache / "wall.png"
+            path.write_bytes(b"first")
+            old_key = worker["fingerprint"](path)
+            field, line = (np.zeros((20, 20, 3), dtype=np.uint8),) * 2
+            worker["publish"](cache, old_key, (field, line))
+            record = worker["lookup"](cache, old_key)
+            self.assertEqual(record["status"], "ready")
+            Path(record["line"]).unlink()
+            self.assertIsNone(worker["lookup"](cache, old_key))
+            path.write_bytes(b"second")
+            self.assertNotEqual(worker["fingerprint"](path), old_key)
+            self.assertIsNone(worker["lookup"](cache, worker["fingerprint"](path)))
+
+    def test_no_subject_is_cached_without_maps(self):
+        worker = self.worker()
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            worker["publish"](cache, "no-subject", None)
+            self.assertEqual(worker["lookup"](cache, "no-subject"), {"status": "no-subject"})

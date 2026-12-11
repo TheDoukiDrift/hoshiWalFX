@@ -12,6 +12,9 @@ PanelWindow {
     required property bool effectsAllowed
     required property int duration
     required property color accent
+    required property color outlineInk
+    required property string transitionMode
+    required property var outlineMaps
 
     readonly property string wallpaperUrl: Transition.imageUrl(wallpaperPath, cropEnabled)
     property var state: Transition.empty()
@@ -20,6 +23,7 @@ PanelWindow {
     property int mapSlot: 0
     property real sparkSeed: 0
     property color transitionAccent: accent
+    property var activeOutline: null
     readonly property Image frontImage: state.front === 0 ? imageA : imageB
     readonly property Image incomingImage: state.front === 0 ? imageB : imageA
     readonly property bool covering: state.phase === "loading" || state.phase === "running"
@@ -47,6 +51,7 @@ PanelWindow {
         if (!effectsAllowed && state.phase === "running") {
             animation.stop();
             state = Transition.finish(state);
+            activeOutline = null;
         }
         Qt.callLater(checkImages);
     }
@@ -56,6 +61,7 @@ PanelWindow {
         deadline.stop();
         progress = 0;
         state = Transition.request(state, wallpaperUrl);
+        activeOutline = state.phase === "loading" ? Transition.outlinePair(transitionMode, outlineMaps, wallpaperUrl) : null;
         if (state.phase === "loading") {
             mapSlot = (mapSlot + 1 + Math.floor(Math.random() * 2)) % 3;
             sparkSeed = Math.random() * 100;
@@ -75,19 +81,28 @@ PanelWindow {
         if (image.status === Image.Error) {
             deadline.stop();
             state = Transition.resolve(state, false, false);
+            activeOutline = null;
             return;
         }
         if (image.status !== Image.Ready)
             return;
         const mapsReady = fieldImage.status === Image.Ready && lineImage.status === Image.Ready;
         const mapFailed = fieldImage.status === Image.Error || lineImage.status === Image.Error;
+        if (!boot && activeOutline && (mapFailed || (mapsReady && (fieldImage.implicitWidth !== lineImage.implicitWidth
+                                                                   || fieldImage.implicitHeight !== lineImage.implicitHeight)))) {
+            activeOutline = null;
+            Qt.callLater(checkImages);
+            return;
+        }
         if (!boot && effectsAllowed && !mapsReady && !mapFailed)
             return;
         deadline.stop();
-        transitionAccent = accent;
+        transitionAccent = activeOutline ? outlineInk : accent;
         state = Transition.resolve(state, true, effectsAllowed && mapsReady && frontImage.status === Image.Ready);
         if (state.phase === "running")
             animation.start();
+        else
+            activeOutline = null;
     }
 
     function crop(image) {
@@ -105,8 +120,10 @@ PanelWindow {
         id: deadline
         interval: 1500
         onTriggered: {
-            if (root.state.phase === "loading")
+            if (root.state.phase === "loading") {
                 root.state = Transition.resolve(root.state, root.incomingImage.status === Image.Ready, false);
+                root.activeOutline = null;
+            }
         }
     }
 
@@ -116,8 +133,11 @@ PanelWindow {
         property: "progress"
         from: 0
         to: 1
-        duration: root.duration
-        onFinished: root.state = Transition.finish(root.state)
+        duration: root.activeOutline ? Math.max(1700, root.duration) : root.duration
+        onFinished: {
+            root.state = Transition.finish(root.state);
+            root.activeOutline = null;
+        }
     }
 
     component WallpaperImage: Image {
@@ -142,30 +162,32 @@ PanelWindow {
 
     component MapImage: Image {
         visible: false
-        smooth: false
+        smooth: root.activeOutline !== null
         asynchronous: true
         onStatusChanged: Qt.callLater(root.checkImages)
     }
 
     MapImage {
         id: fieldImage
-        source: Qt.resolvedUrl("assets/field-" + root.mapSlot + ".png")
+        source: root.activeOutline ? root.activeOutline.field : Qt.resolvedUrl("assets/field-" + root.mapSlot + ".png")
     }
 
     MapImage {
         id: lineImage
-        source: Qt.resolvedUrl("assets/line-" + root.mapSlot + ".png")
+        source: root.activeOutline ? root.activeOutline.line : Qt.resolvedUrl("assets/line-" + root.mapSlot + ".png")
     }
 
     ShaderEffect {
         anchors.fill: parent
         visible: root.state.phase === "running"
-        fragmentShader: Qt.resolvedUrl("shaders/contagion.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(root.activeOutline ? "shaders/outline.frag.qsb" : "shaders/contagion.frag.qsb")
         property var oldTex: root.frontImage
         property var newTex: root.incomingImage
         property var fieldTex: fieldImage
         property var lineTex: lineImage
         property real t: root.progress
+        property real sw: Math.max(root.width, 1)
+        property real sh: Math.max(root.height, 1)
         property real fw: Math.max(fieldImage.implicitWidth, 1)
         property real fh: Math.max(fieldImage.implicitHeight, 1)
         property real lw: Math.max(lineImage.implicitWidth, 1)
@@ -175,5 +197,6 @@ PanelWindow {
         property vector4d cropOld: root.crop(root.frontImage)
         property vector4d cropNew: root.crop(root.incomingImage)
         property color ember: root.transitionAccent
+        property color ink: root.transitionAccent
     }
 }

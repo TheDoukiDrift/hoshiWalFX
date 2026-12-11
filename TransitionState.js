@@ -11,6 +11,11 @@ function imageUrl(path, cropped) {
     return "file://" + path.split("/").map(encodeURIComponent).join("/");
 }
 
+function outlinePair(mode, cache, url) {
+    const pair = mode === "outline" ? cache[url] : null;
+    return pair && pair.field && pair.line ? pair : null;
+}
+
 function empty() {
     return {phase: "empty", front: 0, paths: ["", ""]};
 }

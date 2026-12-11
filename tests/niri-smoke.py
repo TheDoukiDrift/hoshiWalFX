@@ -4,11 +4,13 @@ import argparse
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import time
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 RED = (185, 38, 42)
@@ -25,7 +27,7 @@ def wait_for(probe, process):
     raise RuntimeError(f"timed out waiting for PID {process.pid}; exit={process.poll()}")
 
 
-def main(shell, work, backdrop):
+def main(shell, work, backdrop, outline_runtime):
     runtime = work / "run"
     runtime.mkdir(mode=0o700)
     env = os.environ.copy()
@@ -51,11 +53,35 @@ def main(shell, work, backdrop):
         'layer-rule {\n match namespace="^quickshell$"\n place-within-backdrop true\n}\n'
         if backdrop else ""))
     names = ("from", "to wall", "last wall")
+    wallpapers = work / "wallpapers"
+    wallpapers.mkdir()
     for name, rgb in zip(names, (RED, BLUE, GREEN)):
-        Image.new("RGB", (1920, 1080), rgb).save(work / (name + ".png"))
+        Image.new("RGB", (1920, 1080), rgb).save(wallpapers / (name + ".png"))
     session = work / "state/dms/session.json"
     session.parent.mkdir()
-    session.write_text(json.dumps({"wallpaperPath": str(work / "from.png")}))
+    prefs = {"wallpaperPath": str(wallpapers / "from.png")}
+    if outline_runtime:
+        prefs["wallpaperFolders"] = [{"path": str(wallpapers), "recursive": False}]
+        (conf.parent / "plugin_settings.json").write_text(json.dumps({
+            "hoshiWalFX": {"enabled": False, "transition": "outline"}
+        }))
+        worker = runpy.run_path(str(ROOT / "tools/outline-maps.py"))
+        warm_cache = work / "cache/dms/hoshiWalFX/outline"
+        maps = warm_cache / "maps-v1"
+        maps.mkdir(parents=True)
+        (warm_cache / ("runtime" if Path("/etc/NIXOS").is_file() else "venv")).symlink_to(outline_runtime)
+        # All three files are cached in this render smoke test; ONNX is not run here.
+        (warm_cache / "birefnet-general-lite.onnx").write_bytes(b"fixture")
+        for name in names:
+            path = wallpapers / (name + ".png")
+            pair = None
+            if name == "to wall":
+                mask = Image.new("L", (480, 270))
+                ImageDraw.Draw(mask).ellipse((157, 36, 323, 233), fill=255)
+                pair = worker["make_maps"](np.asarray(mask, np.float32) / 255, 7)
+                assert pair is not None
+            worker["publish"](maps, worker["fingerprint"](path), pair)
+    session.write_text(json.dumps(prefs))
 
     with (work / "niri.log").open("w") as niri_log, (work / "dms.log").open("w") as dms_log:
         niri = subprocess.Popen(["niri", "-c", str(cfg)], env=env, stdout=niri_log, stderr=niri_log)
@@ -74,7 +100,7 @@ def main(shell, work, backdrop):
                 return result.stdout.strip() if result.returncode == 0 else ""
 
             def set_wall(name):
-                result = ipc("wallpaper", "set", str(work / (name + ".png")))
+                result = ipc("wallpaper", "set", str(wallpapers / (name + ".png")))
                 assert result.startswith("SUCCESS:"), result
                 print("wallpaper", name, result, flush=True)
 
@@ -86,8 +112,15 @@ def main(shell, work, backdrop):
                 subprocess.run(["grim", str(frame)], env=env, check=True, stdout=subprocess.DEVNULL)
                 with Image.open(frame) as img:
                     mid = img.crop((0, 7 * img.height // 10, img.width, 9 * img.height // 10)).convert("RGB")
-                    return {c: sum(count for count, rgb in mid.getcolors(mid.width * mid.height) if rgb == c)
-                            / (mid.width * mid.height) for c in (RED, BLUE, GREEN)}
+                    pixels = np.asarray(mid, dtype=np.int16)
+                    # The nested compositor can round a solid color by one channel value.
+                    coverage = {c: np.all(np.abs(pixels - c) <= 1, axis=-1).mean() for c in (RED, BLUE, GREEN)}
+                    if outline_runtime:
+                        center = img.convert("RGB").crop((img.width // 6, img.height // 5,
+                                                         5 * img.width // 6, 4 * img.height // 5))
+                        coverage["ink"] = sum(n for n, (r, g, b) in center.getcolors(center.width * center.height)
+                                              if min(r, g, b) > 102 and max(r, g, b) - min(r, g, b) < 70)
+                    return coverage
 
             wait_for(lambda: "hoshiWalFX" in ipc("plugins", "list", check=False), ui)
             result = ipc("plugins", "enable", "hoshiWalFX")
@@ -98,24 +131,37 @@ def main(shell, work, backdrop):
             except RuntimeError:
                 subprocess.run(["niri", "msg", "layers"], env=env, check=False)
                 raise
+            if outline_runtime:
+                # The worker must read the precomputed cache after the DMS library is ready.
+                time.sleep(1.0)
             set_wall("to wall")
             samples = []
             started = time.monotonic()
-            while time.monotonic() - started < 1.8:
+            while time.monotonic() - started < (2.1 if outline_runtime else 1.8):
                 colors = sample()
                 samples.append(colors)
                 print(f"{time.monotonic() - started:.2f}", *(round(colors[c], 2) for c in (RED, BLUE, GREEN)), flush=True)
-                if colors[RED] > 0.1 and colors[BLUE] > 0.1 and not (work / "contagion.png").exists():
-                    shutil.copyfile(work / "frame.png", work / "contagion.png")
+                outline = outline_runtime and colors["ink"] > 45 and colors[BLUE] < 0.01 and colors[RED] < 0.5
+                contagion = not outline_runtime and colors[RED] > 0.1 and colors[BLUE] > 0.1
+                capture = work / ("outline.png" if outline_runtime else "contagion.png")
+                if (outline or contagion) and not capture.exists():
+                    shutil.copyfile(work / "frame.png", capture)
                     assert "hoshiwalfx" in layers(), "mixed frame did not come from the plugin layer"
-            mixed = next((i for i, s in enumerate(samples) if s[RED] > 0.1 and s[BLUE] > 0.1), None)
-            assert mixed is not None, "no Contagion frame containing old and new exact colors"
-            assert all(s[BLUE] < 0.95 for s in samples[:mixed]), "new wallpaper flashed before the effect"
+            assert capture.is_file(), f"did not capture the expected {capture.stem} frame"
+            started_at = next(i for i, s in enumerate(samples) if s[RED] < 0.9)
+            assert all(s[BLUE] < 0.95 for s in samples[:started_at + 1]), "new wallpaper flashed before the effect"
             assert samples[-1][BLUE] > 0.95, "new wallpaper was not handed back to DMS"
             assert "hoshiwalfx" not in layers(), "transition layer did not unmap"
-            set_wall("from")
+            if outline_runtime:
+                set_wall("from")
+                wait_for(lambda: (s := sample())[RED] > 0.1 and s[BLUE] > 0.1, ui)
+                wait_for(lambda: sample()[RED] > 0.95, ui)
+                print("No-subject wallpaper fell back to Contagion", flush=True)
+                set_wall("to wall")
+            else:
+                set_wall("from")
             set_wall("last wall")
-            time.sleep(1.7)
+            time.sleep(1.9)
             assert sample()[GREEN] > 0.95, "rapid replacement did not settle on the newest wallpaper"
             set_wall("missing")
             time.sleep(1.7)
@@ -149,5 +195,6 @@ if __name__ == "__main__":
     parser.add_argument("shell", type=Path, help="directory with the installed DMS shell.qml")
     parser.add_argument("work", type=Path, help="existing empty directory for logs and test state")
     parser.add_argument("--backdrop", action="store_true", help="use a transparent workspace over the DMS backdrop")
+    parser.add_argument("--outline-runtime", type=Path, help="test Outline using a prepared runtime and synthetic cached maps")
     args = parser.parse_args()
-    main(args.shell.resolve(), args.work.resolve(), args.backdrop)
+    main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime)

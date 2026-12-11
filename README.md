@@ -1,12 +1,14 @@
 # HoshiWalFX
 
-HoshiWalFX adds the **Contagion** wallpaper transition from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots) to DMS. The new image spreads in pixelated patches with a glowing edge. DMS still picks the wallpaper, renders it at rest and manages the palette; the plugin only draws during a change.
+HoshiWalFX adds two wallpaper transitions from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots) to DMS. **Contagion** reveals pixelated patches with glowing edges. **Outline** draws the subject's silhouette, fills it in, then reveals the background. DMS still picks the wallpaper, renders it at rest and manages the palette; the plugin only draws during a change.
 
 ![Contagion captured mid-transition in nested Niri](docs/registry/contagion.png)
 
+[Outline captured while drawing a test silhouette](docs/registry/outline.png).
+
 ## Try it locally
 
-Tested with DMS `2.2-beta` (`6f43a54`) and Niri `26.04`. Other DMS builds and compositors are not yet verified. No runtime dependencies beyond DMS and Niri.
+Tested with DMS `2.2-beta` (`6f43a54`) and Niri `26.04`. Other DMS builds and compositors are not yet verified. Contagion has no extra runtime dependencies.
 
 Copy this checkout or symlink it into `${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins/hoshiWalFX`. Then enable **HoshiWalFX** in DMS Settings → Plugins, or run:
 
@@ -16,15 +18,25 @@ dms ipc call plugins enable hoshiWalFX
 
 Keep the native wallpaper enabled and use **Fill**. Change a static wallpaper through the usual DMS picker or `dms ipc call wallpaper set /absolute/path/to/image.jpg`. No Niri rule is required by the plugin. In Overview and on the lock screen, DMS draws the wallpaper without the effect.
 
-The effect is skipped on first load, on unsupported sources (including videos and solid colors), and in other fill modes. A desktop widget on the same layer may be covered while the effect is visible. The plugin does not add a transition to the built-in DMS menu. `Outline` is not included.
+The effect is skipped on first load, on unsupported sources (including videos and solid colors), and in other fill modes. A desktop widget on the same layer may be covered while the effect is visible. The plugin does not add a transition to the built-in DMS menu.
+
+## Set up Outline
+
+Open **DMS Settings → Plugins → HoshiWalFX**. Choose **Outline** from **Transition** and click **Set up Outline** to install an isolated runtime and download BiRefNet General Lite (about 214 MiB). Without a matching map, Outline falls back to Contagion.
+
+- **NixOS:** the bundle is built from the pinned flake with Nix and linked from the user cache. It does not modify the OS, plugin directory, or system Python.
+- **Other Linux distributions:** setup uses Python 3.11 or newer with `venv` and `pip` to install binary wheels in a private environment. Distributions may ship their venv module separately.
+
+Once installed, a background worker prepares maps for the current wallpapers and the folders configured in DMS. DMS announces the start and end of any new batch. New or edited files are processed at the next scan; previously selected paths are matched by exact path, and on-disk results use the source's content fingerprint. Model inference runs on the CPU and never sends images over the network. All generated files and the optional runtime are kept under `${XDG_CACHE_HOME:-$HOME/.cache}/dms/hoshiWalFX/outline`.
 
 ## Development
 
-The PNG maps and the `.qsb` shader are bundled. To rebuild them with Python/NumPy/Pillow and Qt Shader Tools:
+The Contagion PNG maps and both `.qsb` shaders are bundled. To verify and rebuild them with the Outline Python runtime and Qt Shader Tools:
 
 ```sh
 python3 tools/build-assets.py assets
 qsb --qt6 -o shaders/contagion.frag.qsb shaders/contagion.frag
+qsb --qt6 -o shaders/outline.frag.qsb shaders/outline.frag
 python3 -m unittest discover -s tests -v
 node --test tests/state.test.cjs
 ```
@@ -35,5 +47,7 @@ To exercise the full plugin against installed DMS, `tests/niri-smoke.py` starts 
 dbus-run-session -- python3 tests/niri-smoke.py \
   /path/to/installed/dms/qml "$(mktemp -d)" --backdrop
 ```
+
+Pass `--outline-runtime /path/to/outline/runtime` to exercise Outline with a synthetic silhouette and a prewarmed cache. Run the test with the runtime's `bin/python` for the extra image dependencies.
 
 See [NOTICE](NOTICE) for upstream attribution and [LICENSE](LICENSE) for GPL-3.0.

@@ -4,8 +4,24 @@ import Quickshell
 import qs.Common
 import qs.Modules.Plugins
 import qs.Services
+import "." as WallFx
 
 PluginComponent {
+    id: root
+    readonly property string transitionMode: pluginData?.transition === "outline" ? "outline" : "contagion"
+    onTransitionModeChanged: WallFx.OutlineService.transitionMode = transitionMode
+    Component.onCompleted: {
+        WallFx.OutlineService.transitionMode = transitionMode;
+        WallFx.OutlineService.start();
+    }
+    Component.onDestruction: WallFx.OutlineService.stop()
+
+    Connections {
+        target: SessionData
+        function onWallpaperPathChanged() { Qt.callLater(WallFx.OutlineService.queueActiveWallpapers); }
+        function onMonitorWallpapersChanged() { Qt.callLater(WallFx.OutlineService.queueActiveWallpapers); }
+    }
+
     Variants {
         model: CompositorService.isNiri ? SettingsData.getFilteredScreens("wallpaper") : []
 
@@ -18,6 +34,9 @@ PluginComponent {
             duration: SessionData.wallpaperTransition === "none"
                 ? 1250 : Math.max(1250, SessionData.wallpaperTransitionDuration + 100)
             accent: Theme.primary
+            outlineInk: Theme.surfaceText
+            transitionMode: root.transitionMode
+            outlineMaps: WallFx.OutlineService.maps
         }
     }
 }

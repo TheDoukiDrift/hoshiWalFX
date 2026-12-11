@@ -56,3 +56,13 @@ test("local file URLs preserve path punctuation and skip unsupported sources", (
         assert.equal(m.imageUrl(p, true), "");
     assert.equal(m.imageUrl("/tmp/wall.png", false), "");
 });
+
+test("Outline only uses a complete map pair for the incoming wallpaper", () => {
+    const m = machine();
+    const pair = {field: "/tmp/field.png", line: "/tmp/line.png"};
+    const cache = {"file:///B.png": pair, "file:///C.png": {field: "/tmp/field.png"}};
+    assert.equal(m.outlinePair("outline", cache, "file:///B.png"), pair);
+    assert.equal(m.outlinePair("contagion", cache, "file:///B.png"), null);
+    assert.equal(m.outlinePair("outline", cache, "file:///C.png"), null);
+    assert.equal(m.outlinePair("outline", cache, "file:///D.png"), null);
+});

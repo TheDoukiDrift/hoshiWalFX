@@ -5,7 +5,7 @@
     "category": "appearance",
     "repo": "https://github.com/TheDoukiDrift/hoshiWalFX",
     "author": "TheDoukiDrift",
-    "description": "A pixelated Contagion transition for static DMS wallpapers.",
+    "description": "Contagion and character Outline transitions for static DMS wallpapers.",
     "dependencies": [],
     "compositors": ["niri"],
     "distro": ["any"],
