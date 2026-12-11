@@ -6,6 +6,8 @@ import Quickshell.Wayland
 import qs.Common
 import qs.Services
 import "PickerState.js" as Picker
+import "TransitionState.js" as Transition
+import "." as WallFx
 
 PanelWindow {
     id: root
@@ -31,6 +33,18 @@ PanelWindow {
     property var cycle: []
     property bool controls: false
     property bool preview: false
+    property bool audition: false
+    readonly property string effectMode: setting("transition", "contagion")
+    readonly property string sourceFrame: Transition.imageUrl(VideoWallpaperService.imageFor(current), true)
+    readonly property string targetFrame: Transition.imageUrl(VideoWallpaperService.imageFor(selected), true)
+    readonly property bool outlineReady: !!Transition.outlinePair("outline", WallFx.OutlineService.maps, targetFrame)
+    readonly property bool canAudition: sourceFrame !== "" && targetFrame !== "" && sourceFrame !== targetFrame
+        && Theme.getFillMode(SessionData.getMonitorWallpaperFillMode(targetName)) === Image.PreserveAspectCrop
+    onSelectedChanged: audition = false
+    onCurrentChanged: audition = false
+    onTargetNameChanged: audition = false
+    onComparingChanged: if (comparing) audition = false
+    onPreviewChanged: audition = false
     property bool keyCompare: false
     property bool mouseCompare: false
     readonly property bool comparing: (keyCompare || mouseCompare) && !!current
@@ -140,6 +154,15 @@ PanelWindow {
         panel.forceActiveFocus();
     }
     function browse() { panel.forceActiveFocus(); }
+    function previewEffect() {
+        browse();
+        if (audition) {
+            audition = false;
+        } else if (canAudition) {
+            controls = false;
+            audition = true;
+        } else hud.show();
+    }
     function toggleControls() {
         browse();
         if (controls) controls = false;
@@ -178,7 +201,8 @@ PanelWindow {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: event => {
                 if (swipe.consume) return;
-                if (event.button === Qt.RightButton) root.toggleControls();
+                if (root.audition) root.audition = false;
+                else if (event.button === Qt.RightButton) root.toggleControls();
                 else if (root.preview || root.controls) { root.browse(); root.preview = root.controls = false; }
                 else root.dismiss();
             }
@@ -243,6 +267,7 @@ PanelWindow {
                     if (event.key === Qt.Key_F) root.toggleControls();
                     else if (event.key === Qt.Key_D) { root.favorite(); hud.show(); }
                     else if (event.key === Qt.Key_R) root.surprise();
+                    else if (event.key === Qt.Key_P) root.previewEffect();
                     else event.accepted = false;
                 } else if (event.text && event.text.charCodeAt(0) >= 32 && !(event.modifiers & (Qt.MetaModifier | Qt.AltModifier))) {
                     hud.beginSearch(event.text);
@@ -258,21 +283,47 @@ PanelWindow {
             anchors.centerIn: parent
             width: parent.width * 0.86
             height: parent.height * 0.70
-            active: !root.preview && !root.comparing && root.files.length > 0
+            active: !root.preview && !root.comparing && !root.audition && root.files.length > 0
             sourceComponent: root.gallery ? galleryView : ribbonView
             Component { id: galleryView; PickerGallery { picker: root } }
             Component { id: ribbonView; PickerRibbon { picker: root } }
         }
         Image {
             anchors.fill: parent
-            visible: root.preview || root.comparing
+            visible: !root.audition && (root.preview || root.comparing)
             source: visible ? root.poster(root.comparing ? root.current : root.selected) : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             Loader {
                 anchors.fill: parent
-                source: root.preview && !root.comparing && root.clipUrl ? "PickerVideo.qml" : ""
+                source: root.preview && !root.audition && !root.comparing && root.clipUrl ? "PickerVideo.qml" : ""
                 onLoaded: item.clip = Qt.binding(() => root.clipUrl)
+            }
+        }
+        Loader {
+            anchors.fill: parent
+            active: root.audition
+            sourceComponent: TransitionRenderer {
+                display: root.screen
+                wallpaperUrl: root.sourceFrame
+                effectsAllowed: true
+                duration: SessionData.wallpaperTransition === "none"
+                    ? 1250 : Math.max(1250, SessionData.wallpaperTransitionDuration + 100)
+                accent: Theme.primary
+                outlineInk: Theme.surfaceText
+                transitionMode: root.effectMode
+                outlineMaps: WallFx.OutlineService.maps
+                onBootstrapped: {
+                    bootstrapLimit.stop();
+                    wallpaperUrl = root.targetFrame;
+                }
+                onSettled: root.audition = false
+                Timer {
+                    id: bootstrapLimit
+                    running: true
+                    interval: 1800
+                    onTriggered: root.audition = false
+                }
             }
         }
         PickerControls {

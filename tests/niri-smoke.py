@@ -27,7 +27,7 @@ def wait_for(probe, process):
     raise RuntimeError(f"timed out waiting for PID {process.pid}; exit={process.poll()}")
 
 
-def main(shell, work, backdrop, outline_runtime, video, picker):
+def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
     runtime = work / "run"
     runtime.mkdir(mode=0o700)
     env = os.environ.copy()
@@ -80,10 +80,16 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
     prefs = {"wallpaperPath": str(wallpapers / "from.png")}
     if picker:
         Image.new("RGB", (480, 720), GREEN).save(wallpapers / "forest.png")
+        (conf.parent / "plugin_settings.json").write_text(json.dumps({
+            "hoshiWalFX": {"enabled": False, "transition": "outline"}
+        }))
         for i in range(40):
             Image.new("RGB", (320, 480) if i % 3 == 0 else (640, 360), (40 + 4*i, 150 - 3*i, 100 + 3*i)).save(wallpapers / f"scene {i:02}.png")
     if picker or outline_runtime:
         prefs["wallpaperFolders"] = [{"path": str(wallpapers), "recursive": False}]
+    if showcase:
+        prefs["wallpaperFolders"] = [{"path": str(showcase.parent), "recursive": False}]
+        prefs["wallpaperPath"] = str(showcase)
     if outline_runtime:
         (conf.parent / "plugin_settings.json").write_text(json.dumps({
             "hoshiWalFX": {"enabled": False, "transition": "outline"}
@@ -136,8 +142,8 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
                 with Image.open(frame) as img:
                     mid = img.crop((0, 7 * img.height // 10, img.width, 9 * img.height // 10)).convert("RGB")
                     pixels = np.asarray(mid, dtype=np.int16)
-                    # The nested compositor can round a solid color by one channel value.
-                    tolerance = 4 if video else 1
+                    # Compositing and video conversion can round individual channels.
+                    tolerance = 4
                     coverage = {c: np.all(np.abs(pixels - c) <= tolerance, axis=-1).mean() for c in (RED, BLUE, GREEN)}
                     if outline_runtime:
                         center = img.convert("RGB").crop((img.width // 6, img.height // 5,
@@ -152,6 +158,17 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
             result = ipc("plugins", "enable", "hoshiWalFX")
             assert result == "PLUGIN_ENABLE_SUCCESS: hoshiWalFX", result
             ipc("dash", "close")
+            modes = ("slant", "grid", "hex", "vinyl", "coverflow", "deck", "cinema")
+            if showcase:
+                ipc("hoshiWalFX", "toggle")
+                wait_for(lambda: "hoshiwalfx-picker" in layers(), ui)
+                time.sleep(1)
+                subprocess.run(["wtype", "-k", "Right"], env=env, check=True)
+                for mode in modes:
+                    time.sleep(1)
+                    subprocess.run(["grim", str(work / f"{mode}.png")], env=env, check=True)
+                    subprocess.run(["wtype", "-k", "Tab"], env=env, check=True)
+                return
             try:
                 wait_for(lambda: sample()[RED] > 0.95, ui)
             except RuntimeError:
@@ -169,7 +186,6 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
 
                 toggle()
                 wait_for(opened, ui)
-                modes = ("slant", "grid", "hex", "vinyl", "coverflow", "deck", "cinema")
                 for mode in modes:
                     if mode != "slant":
                         keys("-k", "Tab")
@@ -221,7 +237,25 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
                     assert a.crop(box).tobytes() != b.crop(box).tobytes(), "controls failed to hide"
                 keys("-k", "Right", "-k", "space")
                 wait_for(lambda: sample()[GREEN] > 0.90, ui)
-                keys("-k", "space")
+                compare = subprocess.Popen(["wtype", "-P", "Alt_L", "-s", "850", "-p", "Alt_L"], env=env)
+                wait_for(lambda: sample()[RED] > 0.90, ui)
+                compare.wait(timeout=2)
+                wait_for(lambda: sample()[GREEN] > 0.90, ui)
+                keys("-k", "space", "-M", "ctrl", "p", "-m", "ctrl")
+                wait_for(lambda: (s := sample())[RED] > .1 and s[GREEN] > .1, ui)
+                shutil.copy(work / "frame.png", work / "effect.png")
+                keys("-k", "End")
+                time.sleep(.4)
+                assert opened() and sample()[GREEN] < .1, "selection did not cancel preview"
+                assert json.loads(session.read_text())["wallpaperPath"].endswith("from.png")
+                assert json.loads(state.read_text()) == saved, "preview changed recent or favorite paths"
+                keys("-M", "ctrl", "p", "-m", "ctrl")
+                wait_for(lambda: (s := sample())[RED] > .1 and s[BLUE] > .1, ui)
+                keys("-k", "Escape")
+                wait_for(lambda: not opened() and sample()[RED] > .95, ui)
+                assert json.loads(state.read_text()) == saved
+                toggle()
+                wait_for(opened, ui)
                 time.sleep(0.3)
                 keys("-k", "End")
                 time.sleep(0.5)
@@ -239,6 +273,14 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
                 wait_for(opened, ui)
                 time.sleep(0.5)
                 if video:
+                    keys("broken", "-k", "Tab", "-M", "ctrl", "p", "-m", "ctrl")
+                    time.sleep(.35)
+                    assert opened() and json.loads(state.read_text()) == saved
+                    keys("-k", "Escape")
+                    wait_for(lambda: not opened(), ui)
+                    toggle()
+                    wait_for(opened, ui)
+                    time.sleep(.4)
                     keys("-k", "slash", "blue loop")
                     time.sleep(1)
                     sample()
@@ -310,7 +352,7 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
                 set_wall("from")
             set_wall("last wall")
             time.sleep(1.9)
-            assert sample()[GREEN] > 0.95, "rapid replacement did not settle on the newest wallpaper"
+            assert "hoshiwalfx" not in layers() and sample()[GREEN] > 0.95, "rapid replacement did not settle on the newest wallpaper"
             set_wall("missing")
             time.sleep(1.7)
             assert "hoshiwalfx" not in layers(), "broken image left an overlay"
@@ -346,7 +388,11 @@ if __name__ == "__main__":
     parser.add_argument("--outline-runtime", type=Path, help="test Outline using a prepared runtime and synthetic cached maps")
     parser.add_argument("--video", action="store_true", help="test transitions to, from and between native video wallpapers")
     parser.add_argument("--picker", action="store_true", help="exercise the overlay with wtype")
+    parser.add_argument("--showcase", type=Path, help="capture the seven views using this wallpaper and its folder")
     args = parser.parse_args()
     if args.video and args.outline_runtime:
         parser.error("--video and --outline-runtime are separate smoke scenarios")
-    main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime, args.video, args.picker)
+    if args.showcase and (not args.showcase.is_file() or args.video or args.picker or args.outline_runtime):
+        parser.error("--showcase takes an existing image and runs separately")
+    main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime, args.video, args.picker,
+         args.showcase.resolve() if args.showcase else None)

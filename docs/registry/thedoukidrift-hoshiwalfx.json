@@ -5,7 +5,7 @@
     "category": "appearance",
     "repo": "https://github.com/TheDoukiDrift/hoshiWalFX",
     "author": "TheDoukiDrift",
-    "description": "Contagion and silhouette Outline transitions for DMS wallpapers and video posters, with a four-view library overlay.",
+    "description": "Contagion and silhouette Outline transitions for DMS wallpapers and video posters, with seven picker layouts and shader previews.",
     "dependencies": [],
     "compositors": ["niri"],
     "distro": ["any"],

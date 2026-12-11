@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Choose Slant, Gallery, Honeycomb, Vinyl, Coverflow, Deck or Cinema from visual settings. Adjust dimming, scale, motion speed and video autoplay. Existing Grid and Hex preferences open Gallery and Honeycomb.
+- Type to search, drag to browse, save favorites, revisit up to 50 recent wallpapers or shuffle the current results without repeats.
+- Compare against the current wallpaper and preview the transition with the same shaders used on the desktop. The auto-hiding controls show whether Outline has a map for the selection.
+
 ## 0.7.0
 
 - Replaced the opaque browser with a transparent picker. Slant now expands the centered image between narrow, angled previews and wraps while scrolling. Existing view preferences are retained.

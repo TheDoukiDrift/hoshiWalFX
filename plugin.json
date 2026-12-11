@@ -1,8 +1,8 @@
 {
     "id": "hoshiWalFX",
     "name": "HoshiWalFX",
-    "description": "Contagion and silhouette Outline transitions for DMS wallpapers and video posters, with a four-view library overlay.",
-    "version": "0.7.0",
+    "description": "Contagion and silhouette Outline transitions for DMS wallpapers and video posters, with seven picker layouts and shader previews.",
+    "version": "0.8.0",
     "author": "TheDoukiDrift",
     "type": "daemon",
     "capabilities": ["daemon", "wallpaper"],

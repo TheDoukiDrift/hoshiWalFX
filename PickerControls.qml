@@ -225,10 +225,17 @@ Item {
                     font.pixelSize: 11
                     color: "#c5ffffff"
                     text: (hud.picker.index + 1) + " / " + hud.picker.files.length + "   ·   " +
-                          (SessionData.perMonitorWallpaper ? hud.picker.targetName : qsTr("All screens"))
+                          (SessionData.perMonitorWallpaper ? hud.picker.targetName : qsTr("All screens")) +
+                          (hud.picker.outlineReady ? qsTr("   ·   Outline ready") : qsTr("   ·   No outline map"))
                 }
             }
             Tool { icon: "shuffle"; title: qsTr("Shuffle · Ctrl+R"); enabled: hud.picker.files.length > 1; onClicked: hud.picker.surprise() }
+            Tool {
+                icon: "animation"
+                title: qsTr("Preview %1 · Ctrl+P").arg(hud.picker.outlineReady && hud.picker.effectMode === "outline" ? "Outline" : "Contagion")
+                enabled: hud.picker.canAudition
+                onClicked: hud.picker.previewEffect()
+            }
             Tool {
                 icon: "compare"; title: qsTr("Hold to compare · Alt")
                 enabled: !!hud.picker.current

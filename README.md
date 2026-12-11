@@ -30,9 +30,20 @@ Configure wallpaper folders in DMS. Bind `dms ipc call hoshiWalFX toggle` to a s
 Mod+R repeat=false { spawn "dms" "ipc" "call" "hoshiWalFX" "toggle"; }
 ```
 
-The transparent overlay starts in Slant and remembers your last view. **Tab** cycles Slant, Grid, Hex and Vinyl. Use arrows, the wheel or a click to browse, **Space** to toggle fullscreen preview, **Enter** or a click on the selected item to apply and **Esc** to cancel.
+Choose a style in **DMS Settings → Plugins → HoshiWalFX → Overlay style**. The seven miniatures select Slant, Gallery, Honeycomb, Vinyl, Coverflow, Deck or Cinema. The overlay remembers the last view. Adjust background dimming, thumbnail scale, animation speed (zero for still layouts) and muted video autoplay here.
 
-Press **/** to search, or **F** or right-click to toggle the controls. Folder, media and sort buttons cycle their options. With per-monitor wallpapers enabled, click the output name to change the target; otherwise the selection applies globally. Only the selected video plays in the muted preview (requires Qt Multimedia).
+| Input | Action |
+|---|---|
+| Arrows, wheel, drag, click | Browse |
+| Tab | Next layout |
+| Type or `/` | Search by filename; Down leaves the search field |
+| Right-click, Ctrl+F or move to the bottom edge | Show filters and actions |
+| Ctrl+D / Ctrl+R | Toggle favorite / shuffle filtered results without repeats |
+| Space / hold Alt | Fullscreen preview / compare with the current wallpaper |
+| Ctrl+P | Preview the selected transition without applying; requires Fill and two different usable frames |
+| Enter or click the selected item / Esc | Apply / cancel |
+
+Use the upper heart or clock to filter by favorites or recent changes, including changes made outside the picker. These lists are stored locally in DMS plugin state; history keeps up to 50 distinct paths. Folder, media and sort buttons cycle their options. With per-monitor wallpapers enabled, click the monitor icon to change the target. Selected video playback uses Qt Multimedia. Transitions and comparisons use still frames; an unavailable Outline map falls back to Contagion.
 
 ## Set up Outline
 
@@ -52,7 +63,7 @@ python3 tools/build-assets.py assets
 qsb --qt6 -o shaders/contagion.frag.qsb shaders/contagion.frag
 qsb --qt6 -o shaders/outline.frag.qsb shaders/outline.frag
 python3 -m unittest discover -s tests -v
-node --test tests/state.test.cjs
+node --test tests/*.test.cjs
 ```
 
 To exercise the full plugin against installed DMS, `tests/niri-smoke.py` starts a nested Niri with private config, cache, state, runtime, and D-Bus. It requires `grim` and a parent Wayland session. Use `--backdrop` to test with a transparent workspace over the DMS backdrop:
@@ -66,6 +77,6 @@ Pass `--outline-runtime /path/to/outline/runtime` to exercise Outline with a syn
 
 Pass `--video` instead to test all three video handoffs. This test needs FFmpeg to build local clips and to let DMS generate their posters.
 
-Use `--picker` with `wtype` for overlay navigation, cancellation and applying a search result. Add `--video` for the muted preview fixture.
+Use `--picker` with `wtype` for all seven layouts, settings, search, history, favorites, dragging via Niri's virtual pointer protocol, comparison and transition preview. Add `--video` for video fixtures.
 
 See [NOTICE](NOTICE) for upstream attribution and [LICENSE](LICENSE) for GPL-3.0.
