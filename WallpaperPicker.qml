@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
+import "PickerState.js" as Picker
 
 PanelWindow {
     id: root
@@ -18,8 +19,13 @@ PanelWindow {
     color: "#23000000"
     readonly property var library: WallpaperLibraryService
     readonly property var folders: library.visibleFolders.map(f => f.path)
-    readonly property var views: ["grid", "hex", "vinyl", "slant"]
-    property string view: SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "slant")
+    readonly property var views: Picker.views
+    readonly property string view: Picker.view(SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "slant"))
+    property var favorites: PluginService.loadPluginState("hoshiWalFX", "favorites", [])
+    property var recent: PluginService.loadPluginState("hoshiWalFX", "recent", [])
+    property string collection: "all"
+    property var cycle: []
+    onFilesChanged: cycle = []
     readonly property bool slant: view === "slant"
     readonly property bool vinyl: view === "vinyl"
     property bool controls: false
@@ -38,8 +44,13 @@ PanelWindow {
         const paths = library.fitting(visible, targetName).map(item => library.variantFor(item, targetName))
             .filter(path => path && (!kind || VideoWallpaperService.isVideo(path) === (kind === 2))
                     && nameOf(path).toLowerCase().includes(query));
-        paths.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-        return reverse ? paths.reverse() : paths;
+        if (collection === "recent") {
+            const available = new Set(paths);
+            return recent.filter(p => available.has(p));
+        }
+        const results = collection === "favorites" ? paths.filter(p => favorites.includes(p)) : paths;
+        results.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+        return reverse ? results.reverse() : results;
     }
     readonly property int index: files.length ? Math.max(0, files.indexOf(choice)) : -1
     readonly property string selected: files[index] ?? ""
@@ -57,6 +68,27 @@ PanelWindow {
     Connections {
         target: Quickshell
         function onScreensChanged() { root.dismiss(); }
+    }
+    Connections {
+        target: PluginService
+        function onPluginStateChanged(id) {
+            if (id === "hoshiWalFX")
+                root.recent = PluginService.loadPluginState(id, "recent", []);
+        }
+    }
+
+    function favorite() {
+        if (!selected)
+            return;
+        favorites = favorites.includes(selected) ? favorites.filter(p => p !== selected) : favorites.concat(selected);
+        PluginService.savePluginState("hoshiWalFX", "favorites", favorites);
+    }
+    function surprise() {
+        if (!files.length)
+            return;
+        if (!cycle.length)
+            cycle = Picker.shuffle(files, selected);
+        choice = cycle.shift();
     }
 
     function nameOf(path) { return path.slice(path.lastIndexOf("/") + 1); }

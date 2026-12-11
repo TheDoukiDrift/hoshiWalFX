@@ -6,6 +6,7 @@ import qs.Common
 import qs.Modules.Plugins
 import qs.Services
 import "." as WallFx
+import "PickerState.js" as Picker
 
 PluginComponent {
     id: root
@@ -16,6 +17,14 @@ PluginComponent {
         WallFx.OutlineService.start();
     }
     Component.onDestruction: WallFx.OutlineService.stop()
+
+    function rememberPath(path) {
+        if (!path?.startsWith("/"))
+            return;
+        const recent = PluginService.loadPluginState("hoshiWalFX", "recent", []);
+        if (recent[0] !== path)
+            PluginService.savePluginState("hoshiWalFX", "recent", Picker.remember(recent, path, 50));
+    }
 
     IpcHandler {
         target: "hoshiWalFX"
@@ -44,6 +53,7 @@ PluginComponent {
             required property var modelData
             screen: modelData
             wallpaperPath: SessionData.getMonitorWallpaper(modelData.name) || ""
+            onWallpaperPathChanged: if (initialized) root.rememberPath(wallpaperPath)
             videoSource: VideoWallpaperService.isVideo(wallpaperPath)
             videoPoster: videoSource ? VideoWallpaperService.imageFor(wallpaperPath) : ""
             videoPending: videoSource && VideoWallpaperService.framePending(wallpaperPath)
