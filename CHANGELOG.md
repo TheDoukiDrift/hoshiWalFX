@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- Replaced the opaque browser with a transparent picker. Slant now expands the centered image between narrow, angled previews and wraps while scrolling. Existing view preferences are retained.
+- Press Space to preview, `/` to search or `F` to show filters. Click the selected item or press Enter to apply.
+
 ## 0.6.0
 
 - Added `dms ipc call hoshiWalFX toggle` to browse the DMS library in Grid, Hex, Vinyl or Slant view. The view is shared with plugin settings.

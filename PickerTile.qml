@@ -7,9 +7,8 @@ Item {
     required property real offset
     required property string mode
     required property bool selected
-    required property bool installed
-    required property bool video
     required property url imageUrl
+    property url videoUrl
     signal picked()
     readonly property bool vinyl: mode === "vinyl"
 
@@ -40,11 +39,7 @@ Item {
                 } else if (mode === "vinyl") {
                     ctx.arc(width/2, height/2, Math.min(width, height)/2, 0, Math.PI*2);
                 } else {
-                    const skew = mode === "slant" ? width * 0.18 : 0;
-                    ctx.moveTo(skew, 0);
-                    ctx.lineTo(width, 0);
-                    ctx.lineTo(width - skew, height);
-                    ctx.lineTo(0, height);
+                    ctx.rect(0, 0, width, height);
                 }
                 ctx.closePath();
                 ctx.fillStyle = "white";
@@ -53,14 +48,14 @@ Item {
         }
         Rectangle {
             anchors.fill: parent
-            color: tile.selected ? "#8bbccb" : hit.containsMouse ? "#eaedf2" : "#414958"
+            color: tile.selected ? "white" : hit.containsMouse ? "#ccffffff" : "transparent"
             layer.enabled: tile.mode !== "grid"
             layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
         }
         Rectangle {
             id: disc
             anchors.fill: parent
-            anchors.margins: tile.selected ? 6 : 2
+            anchors.margins: tile.selected ? 2 : 1
             color: "#181b21"
             layer.enabled: tile.mode !== "grid"
             layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
@@ -88,21 +83,17 @@ Item {
                 clip: true
                 layer.enabled: tile.vinyl
                 layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
+                Loader {
+                    anchors.fill: parent
+                    source: tile.videoUrl.toString() ? "PickerVideo.qml" : ""
+                    onLoaded: item.clip = Qt.binding(() => tile.videoUrl)
+                }
             }
             Rectangle {
                 visible: tile.vinyl
                 anchors.centerIn: parent
                 width: 10; height: 10; radius: 5
-                color: "#181b21"
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height * 0.69
-                text: (tile.video ? "▶ " : "") + (tile.installed ? "✓" : "")
-                color: "white"
-                style: Text.Outline
-                styleColor: "#181b21"
-                font.pixelSize: 17
+                color: "#181818"
             }
         }
         MouseArea {
@@ -116,8 +107,6 @@ Item {
                         return Math.hypot(x - 0.5, y - 0.5) <= 0.5;
                     if (tile.mode === "hex")
                         return Math.abs(y - 0.5) + Math.abs(x - 0.5) / 2 <= 0.5;
-                    if (tile.mode === "slant")
-                        return x >= (1 - y) * 0.18 && x <= 1 - y * 0.18;
                     return true;
                 }
             }

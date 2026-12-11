@@ -160,12 +160,22 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
 
                 toggle()
                 wait_for(opened, ui)
-                for mode in ("grid", "hex", "vinyl", "slant"):
-                    if mode != "grid":
+                for mode in ("slant", "grid", "hex", "vinyl"):
+                    if mode != "slant":
                         keys("-k", "Tab")
                     time.sleep(0.5)
                     sample()
                     shutil.copy(work / "frame.png", work / f"{mode}.png")
+                    with Image.open(work / "frame.png") as img:
+                        w, h = img.size
+                        corner = img.convert("RGB").getpixel((w // 20, h // 8))
+                        assert corner[0] > 120 and corner[1] < 55, (mode, corner)
+                        colors = np.asarray(img.convert("RGB"), dtype=np.int16)
+                        assert np.all(np.abs(colors - RED) <= 3, axis=-1).mean() > 0.005, mode
+                keys("-k", "Tab", "-k", "Right", "-k", "space")
+                wait_for(lambda: sample()[GREEN] > 0.95, ui)
+                keys("-k", "space")
+                time.sleep(0.3)
                 keys("-k", "End")
                 time.sleep(0.5)
                 sample()

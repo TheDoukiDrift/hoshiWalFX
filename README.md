@@ -30,7 +30,9 @@ Configure wallpaper folders in DMS. Bind `dms ipc call hoshiWalFX toggle` to a s
 Mod+R repeat=false { spawn "dms" "ipc" "call" "hoshiWalFX" "toggle"; }
 ```
 
-Press **Tab** to cycle Grid, Hex, Vinyl and Slant. The last view is saved in plugin settings. Use **/** to search, arrows or a click to select, **Enter** to apply and **Esc** to cancel. Folder, media and sort buttons cycle their options. With per-monitor wallpapers enabled, click the output name to change the target; otherwise the selection applies globally. Only the selected video plays in the muted preview (requires Qt Multimedia).
+The transparent overlay starts in Slant and remembers your last view. **Tab** cycles Slant, Grid, Hex and Vinyl. Use arrows, the wheel or a click to browse, **Space** to toggle fullscreen preview, **Enter** or a click on the selected item to apply and **Esc** to cancel.
+
+Press **/** to search, or **F** or right-click to toggle the controls. Folder, media and sort buttons cycle their options. With per-monitor wallpapers enabled, click the output name to change the target; otherwise the selection applies globally. Only the selected video plays in the muted preview (requires Qt Multimedia).
 
 ## Set up Outline
 

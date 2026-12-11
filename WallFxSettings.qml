@@ -49,7 +49,7 @@ PluginSettings {
             {label: "Vinyl", value: "vinyl"},
             {label: "Slant", value: "slant"}
         ]
-        defaultValue: "grid"
+        defaultValue: "slant"
     }
 
     StyledText {
