@@ -79,6 +79,7 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
     session.parent.mkdir()
     prefs = {"wallpaperPath": str(wallpapers / "from.png")}
     if picker:
+        Image.new("RGB", (480, 720), GREEN).save(wallpapers / "forest.png")
         for i in range(40):
             Image.new("RGB", (320, 480) if i % 3 == 0 else (640, 360), (40 + 4*i, 150 - 3*i, 100 + 3*i)).save(wallpapers / f"scene {i:02}.png")
     if picker or outline_runtime:
@@ -186,8 +187,40 @@ def main(shell, work, backdrop, outline_runtime, video, picker):
                             center = colors[h//2-radius:h//2+radius, w//2-int(radius*1.28):w//2+int(radius*1.28)]
                             assert np.all(np.abs(center - RED) <= 3, axis=-1).mean() > .99, "rotated cover"
                 assert len({(work / f"{mode}.png").read_bytes() for mode in modes}) == 7
-                keys("-k", "Tab", "-k", "Right", "-k", "space")
+                keys("-k", "Tab")
+                time.sleep(.4)
+                from virtual_pointer import drag
+                drag(runtime / env["WAYLAND_DISPLAY"])
+                time.sleep(.35)
+                assert opened(), "drag applied the focused wallpaper"
+                sample()
+                with Image.open(work / "frame.png") as img:
+                    assert img.convert("RGB").getpixel((w//2, h//2)) != RED, "drag did not browse"
+                keys("forest", "-k", "Return")
                 wait_for(lambda: sample()[GREEN] > 0.95, ui)
+                wait_for(lambda: not opened(), ui)
+                assert json.loads(session.read_text())["wallpaperPath"].endswith("forest.png")
+                set_wall("from")
+                wait_for(lambda: "hoshiwalfx" not in layers() and sample()[RED] > 0.95, ui)
+                toggle()
+                wait_for(opened, ui)
+                time.sleep(.4)
+                keys("-M", "ctrl", "d", "-m", "ctrl")
+                state = work / "state/dms/plugins/hoshiWalFX_state.json"
+                wait_for(lambda: state.exists() and json.loads(state.read_text()).get("favorites"), ui)
+                saved = json.loads(state.read_text())
+                assert saved["favorites"] == [str(wallpapers / "from.png")]
+                assert [Path(p).name for p in saved["recent"][:2]] == ["from.png", "forest.png"]
+                time.sleep(.3)
+                sample()
+                shutil.copy(work / "frame.png", work / "controls.png")
+                time.sleep(2.7)
+                sample()
+                with Image.open(work / "controls.png") as a, Image.open(work / "frame.png") as b:
+                    box = (0, int(h*.83), w, int(h*.965))
+                    assert a.crop(box).tobytes() != b.crop(box).tobytes(), "controls failed to hide"
+                keys("-k", "Right", "-k", "space")
+                wait_for(lambda: sample()[GREEN] > 0.90, ui)
                 keys("-k", "space")
                 time.sleep(0.3)
                 keys("-k", "End")

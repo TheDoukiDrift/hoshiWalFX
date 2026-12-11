@@ -31,6 +31,11 @@ PanelWindow {
     property var cycle: []
     property bool controls: false
     property bool preview: false
+    property bool keyCompare: false
+    property bool mouseCompare: false
+    readonly property bool comparing: (keyCompare || mouseCompare) && !!current
+    readonly property bool dragging: swipe.active || (gallery && layout.item?.dragging === true)
+    readonly property alias search: hud.search
     property string folder: ""
     property int kind: 0
     property bool reverse: false
@@ -134,6 +139,12 @@ PanelWindow {
         SettingsData.setPluginSetting("hoshiWalFX", "pickerView", next);
         panel.forceActiveFocus();
     }
+    function browse() { panel.forceActiveFocus(); }
+    function toggleControls() {
+        browse();
+        if (controls) controls = false;
+        else hud.show();
+    }
     function apply() {
         if (!selected || locked)
             return;
@@ -141,6 +152,8 @@ PanelWindow {
         dismiss();
     }
     function pick(i) {
+        if (dragging || swipe.consume)
+            return;
         panel.forceActiveFocus();
         if (i === index) apply();
         else if (files[i]) choice = files[i];
@@ -164,16 +177,50 @@ PanelWindow {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: event => {
-                if (event.button === Qt.RightButton) root.controls = !root.controls;
-                else if (root.preview || root.controls) root.preview = root.controls = false;
+                if (swipe.consume) return;
+                if (event.button === Qt.RightButton) root.toggleControls();
+                else if (root.preview || root.controls) { root.browse(); root.preview = root.controls = false; }
                 else root.dismiss();
             }
         }
         WheelHandler {
             enabled: !root.gallery || root.preview
+            property real pending: 0
             onWheel: event => {
                 const delta = event.angleDelta.y || event.angleDelta.x;
-                if (delta) root.moveBy(delta > 0 ? -1 : 1);
+                pending = Math.sign(delta) === Math.sign(pending) ? pending + delta : delta;
+                if (Math.abs(pending) >= 100) {
+                    root.moveBy(-Math.sign(pending));
+                    pending = 0;
+                }
+            }
+        }
+        DragHandler {
+            id: swipe
+            enabled: !root.gallery || root.preview
+            target: null
+            yAxis.enabled: false
+            property int steps: 0
+            property bool consume: false
+            onActiveChanged: {
+                if (active) {
+                    consume = true;
+                    steps = 0;
+                } else Qt.callLater(() => { if (swipe) swipe.consume = false; });
+            }
+            onActiveTranslationChanged: {
+                if (!active) return;
+                const next = Math.trunc(-activeTranslation.x / Math.max(50, panel.width * .075));
+                if (next !== steps) {
+                    root.moveBy(next - steps);
+                    steps = next;
+                }
+            }
+        }
+        HoverHandler {
+            onPointChanged: {
+                if (point.position.y > panel.height * 0.965 && !root.preview)
+                    hud.show();
             }
         }
         Keys.onPressed: event => {
@@ -185,45 +232,53 @@ PanelWindow {
             case Qt.Key_Home: root.choice = root.files[0] ?? ""; break;
             case Qt.Key_End: root.choice = root.files[root.files.length - 1] ?? ""; break;
             case Qt.Key_Space: root.preview = !root.preview; break;
-            case Qt.Key_F: root.controls = !root.controls; break;
-            case Qt.Key_Slash: root.controls = true; search.forceActiveFocus(); search.selectAll(); break;
+            case Qt.Key_Slash: hud.beginSearch(""); break;
+            case Qt.Key_Alt: root.keyCompare = true; break;
             case Qt.Key_Left: root.moveBy(-1); break;
             case Qt.Key_Right: root.moveBy(1); break;
             case Qt.Key_Up: root.vertical(-1); break;
             case Qt.Key_Down: root.vertical(1); break;
-            default: event.accepted = false;
+            default:
+                if (event.modifiers & Qt.ControlModifier) {
+                    if (event.key === Qt.Key_F) root.toggleControls();
+                    else if (event.key === Qt.Key_D) { root.favorite(); hud.show(); }
+                    else if (event.key === Qt.Key_R) root.surprise();
+                    else event.accepted = false;
+                } else if (event.text && event.text.charCodeAt(0) >= 32 && !(event.modifiers & (Qt.MetaModifier | Qt.AltModifier))) {
+                    hud.beginSearch(event.text);
+                } else event.accepted = false;
             }
+        }
+        Keys.onReleased: event => {
+            if (event.key === Qt.Key_Alt && !event.isAutoRepeat)
+                root.keyCompare = false;
         }
         Loader {
             id: layout
             anchors.centerIn: parent
             width: parent.width * 0.86
             height: parent.height * 0.70
-            active: !root.preview && root.files.length > 0
+            active: !root.preview && !root.comparing && root.files.length > 0
             sourceComponent: root.gallery ? galleryView : ribbonView
             Component { id: galleryView; PickerGallery { picker: root } }
             Component { id: ribbonView; PickerRibbon { picker: root } }
         }
         Image {
             anchors.fill: parent
-            visible: root.preview
-            source: visible ? root.poster(root.selected) : ""
+            visible: root.preview || root.comparing
+            source: visible ? root.poster(root.comparing ? root.current : root.selected) : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             Loader {
                 anchors.fill: parent
-                source: root.preview && root.clipUrl ? "PickerVideo.qml" : ""
+                source: root.preview && !root.comparing && root.clipUrl ? "PickerVideo.qml" : ""
                 onLoaded: item.clip = Qt.binding(() => root.clipUrl)
             }
         }
-        TextInput {
-            id: search
-            visible: root.controls
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 48
-            color: "white"
-            onAccepted: root.apply()
-            Keys.onEscapePressed: root.dismiss()
+        PickerControls {
+            id: hud
+            anchors.fill: parent
+            picker: root
         }
     }
 }
