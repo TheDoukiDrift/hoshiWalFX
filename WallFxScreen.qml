@@ -8,6 +8,9 @@ PanelWindow {
     id: root
 
     required property string wallpaperPath
+    required property bool videoSource
+    required property string videoPoster
+    required property bool videoPending
     required property bool cropEnabled
     required property bool effectsAllowed
     required property int duration
@@ -16,7 +19,8 @@ PanelWindow {
     required property string transitionMode
     required property var outlineMaps
 
-    readonly property string wallpaperUrl: Transition.imageUrl(wallpaperPath, cropEnabled)
+    readonly property var wallpaperUrl: Transition.renderUrl(wallpaperPath, cropEnabled, videoSource, videoPoster, videoPending)
+    property var requestedUrl: null
     property var state: Transition.empty()
     property bool initialized: false
     property real progress: 0
@@ -29,7 +33,7 @@ PanelWindow {
     readonly property bool covering: state.phase === "loading" || state.phase === "running"
 
     color: "transparent"
-    visible: effectsAllowed && covering && frontImage.status === Image.Ready
+    visible: wallpaperUrl !== null && effectsAllowed && covering && frontImage.status === Image.Ready
     anchors {
         left: true
         right: true
@@ -46,7 +50,7 @@ PanelWindow {
         initialized = true;
         receiveWallpaper();
     }
-    onWallpaperUrlChanged: if (initialized) receiveWallpaper()
+    onWallpaperUrlChanged: if (initialized) Qt.callLater(receiveWallpaper)
     onEffectsAllowedChanged: {
         if (!effectsAllowed && state.phase === "running") {
             animation.stop();
@@ -57,6 +61,9 @@ PanelWindow {
     }
 
     function receiveWallpaper() {
+        if (wallpaperUrl === null || wallpaperUrl === requestedUrl)
+            return;
+        requestedUrl = wallpaperUrl;
         animation.stop();
         deadline.stop();
         progress = 0;

@@ -11,6 +11,14 @@ function imageUrl(path, cropped) {
     return "file://" + path.split("/").map(encodeURIComponent).join("/");
 }
 
+function renderUrl(path, cropped, isVideo, poster, pending) {
+    if (!isVideo)
+        return imageUrl(path, cropped);
+    if (!cropped || !(path.startsWith("/") || path.startsWith("file:///")))
+        return "";
+    return imageUrl(poster, true) || (pending ? null : "");
+}
+
 function outlinePair(mode, cache, url) {
     const pair = mode === "outline" ? cache[url] : null;
     return pair && pair.field && pair.line ? pair : null;
@@ -28,6 +36,8 @@ function finish(state) {
 }
 
 function request(state, url) {
+    if (url === null)
+        return state;
     if (!url)
         return empty();
     if (state.phase === "running")

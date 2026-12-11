@@ -23,6 +23,9 @@ Singleton {
     property int libraryTicket: 0
     property bool announcedMissing: false
     property string setupError: ""
+    property string progressStage: ""
+    property real progressDone: 0
+    property real progressTotal: 0
 
     function localPath(path) {
         return path.startsWith("file:///") ? Paths.strip(path) : path;
@@ -37,6 +40,14 @@ Singleton {
             return;
         queued[local] = true;
         Qt.callLater(drain);
+    }
+
+    function queueMedia(path, retryKnown = false) {
+        if (typeof path !== "string")
+            return;
+        // Never ask DMS to extract posters for the entire library.
+        const poster = VideoWallpaperService.isVideo(path) ? VideoWallpaperService.posters[path] : path;
+        queueWallpaper(poster, retryKnown);
     }
 
     function refreshLibrary() {
@@ -55,18 +66,18 @@ Singleton {
             maps = ({});
             known = ({});
             for (const entry of result?.items ?? []) {
-                queueWallpaper(entry.path, true);
+                queueMedia(entry.path, true);
                 for (const variant of entry.variants ?? [])
-                    queueWallpaper(variant.path, true);
+                    queueMedia(variant.path, true);
             }
             queueActiveWallpapers();
         });
     }
 
     function queueActiveWallpapers() {
-        queueWallpaper(SessionData.wallpaperPath || "");
+        queueMedia(SessionData.wallpaperPath || "");
         for (const screen of Quickshell.screens)
-            queueWallpaper(SessionData.getMonitorWallpaper(screen.name) || "");
+            queueMedia(SessionData.getMonitorWallpaper(screen.name) || "");
     }
 
     function start() {
@@ -84,6 +95,8 @@ Singleton {
         queued = ({});
         maps = ({});
         known = ({});
+        if (!installer.running)
+            progressStage = "";
     }
 
     function drain() {
@@ -101,6 +114,9 @@ Singleton {
         if (busy)
             return;
         setupError = "";
+        progressStage = "runtime";
+        progressDone = 0;
+        progressTotal = 0;
         ToastService.showInfo(qsTr("HoshiWalFX: preparing Outline"), qsTr("Installing the local runtime and downloading the 214 MiB model."));
         installer.running = true;
     }
@@ -122,11 +138,32 @@ Singleton {
         function onFoldersChanged() { root.refreshLibrary(); }
     }
 
+    Connections {
+        target: VideoWallpaperService
+        enabled: root.active
+        function onPostersChanged() { root.queueActiveWallpapers(); }
+    }
+
     Process {
         id: installer
         command: ["sh", root.launcher, "setup", root.cache]
+        stdout: SplitParser {
+            onRead: text => {
+                try {
+                    const result = JSON.parse(text);
+                    if (result.event === "download" && result.total > 0) {
+                        root.progressStage = "model";
+                        root.progressDone = result.completed;
+                        root.progressTotal = result.total;
+                    }
+                } catch (_) {
+                    // Nix can emit informational text before the downloader starts.
+                }
+            }
+        }
         stderr: StdioCollector { id: setupStderr }
         onExited: exitCode => {
+            root.progressStage = "";
             if (exitCode !== 0) {
                 root.setupError = setupStderr.text.trim().slice(-1800);
                 ToastService.showWarning(qsTr("HoshiWalFX: could not set up Outline"), root.setupError);
@@ -157,8 +194,13 @@ Singleton {
                     return;
                 }
                 if (result.event === "start") {
+                    root.progressStage = "maps";
+                    root.progressDone = 0;
+                    root.progressTotal = result.count;
                     ToastService.showInfo(qsTr("HoshiWalFX: generating wallpaper maps"),
                                           qsTr("%1 wallpapers to process. Contagion is used until the maps are ready.").arg(result.count));
+                } else if (result.event === "progress") {
+                    root.progressDone = result.completed;
                 } else if (result.event === "map") {
                     const key = Transition.imageUrl(result.path, true);
                     if (!key || !root.batch.includes(result.path))
@@ -183,6 +225,7 @@ Singleton {
         onExited: exitCode => {
             if (!root.active)
                 return;
+            root.progressStage = "";
             if (exitCode === 3) {
                 for (const path of root.batch)
                     root.queued[path] = true;

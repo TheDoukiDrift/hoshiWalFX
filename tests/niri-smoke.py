@@ -27,7 +27,7 @@ def wait_for(probe, process):
     raise RuntimeError(f"timed out waiting for PID {process.pid}; exit={process.poll()}")
 
 
-def main(shell, work, backdrop, outline_runtime):
+def main(shell, work, backdrop, outline_runtime, video):
     runtime = work / "run"
     runtime.mkdir(mode=0o700)
     env = os.environ.copy()
@@ -57,6 +57,16 @@ def main(shell, work, backdrop, outline_runtime):
     wallpapers.mkdir()
     for name, rgb in zip(names, (RED, BLUE, GREEN)):
         Image.new("RGB", (1920, 1080), rgb).save(wallpapers / (name + ".png"))
+    if video:
+        for name, rgb in (("blue loop.mp4", BLUE), ("green loop.mp4", GREEN)):
+            color = "".join(f"{channel:02x}" for channel in rgb)
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-filter_complex_threads", "1",
+                            "-f", "lavfi", "-i", f"color=0x{color}:s=640x480:r=24:d=3",
+                            "-f", "lavfi", "-i", "testsrc2=s=128x96:r=24:d=3",
+                            "-filter_complex", "overlay=256:192:shortest=1",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-threads", "2",
+                            str(wallpapers / name)], check=True)
+        (wallpapers / "broken.mp4").write_text("not a video")
     session = work / "state/dms/session.json"
     session.parent.mkdir()
     prefs = {"wallpaperPath": str(wallpapers / "from.png")}
@@ -100,7 +110,7 @@ def main(shell, work, backdrop, outline_runtime):
                 return result.stdout.strip() if result.returncode == 0 else ""
 
             def set_wall(name):
-                result = ipc("wallpaper", "set", str(wallpapers / (name + ".png")))
+                result = ipc("wallpaper", "set", str(wallpapers / (name if name.endswith(".mp4") else name + ".png")))
                 assert result.startswith("SUCCESS:"), result
                 print("wallpaper", name, result, flush=True)
 
@@ -114,7 +124,8 @@ def main(shell, work, backdrop, outline_runtime):
                     mid = img.crop((0, 7 * img.height // 10, img.width, 9 * img.height // 10)).convert("RGB")
                     pixels = np.asarray(mid, dtype=np.int16)
                     # The nested compositor can round a solid color by one channel value.
-                    coverage = {c: np.all(np.abs(pixels - c) <= 1, axis=-1).mean() for c in (RED, BLUE, GREEN)}
+                    tolerance = 4 if video else 1
+                    coverage = {c: np.all(np.abs(pixels - c) <= tolerance, axis=-1).mean() for c in (RED, BLUE, GREEN)}
                     if outline_runtime:
                         center = img.convert("RGB").crop((img.width // 6, img.height // 5,
                                                          5 * img.width // 6, 4 * img.height // 5))
@@ -122,6 +133,8 @@ def main(shell, work, backdrop, outline_runtime):
                                               if min(r, g, b) > 102 and max(r, g, b) - min(r, g, b) < 70)
                     return coverage
 
+            # Do not let early IPC calls race DMS's extraction of its embedded Qt runtime.
+            wait_for(lambda: next(iter(runtime.glob("quickshell/by-id/*/log.qslog")), None), ui)
             wait_for(lambda: "hoshiWalFX" in ipc("plugins", "list", check=False), ui)
             result = ipc("plugins", "enable", "hoshiWalFX")
             assert result == "PLUGIN_ENABLE_SUCCESS: hoshiWalFX", result
@@ -131,6 +144,32 @@ def main(shell, work, backdrop, outline_runtime):
             except RuntimeError:
                 subprocess.run(["niri", "msg", "layers"], env=env, check=False)
                 raise
+            if video:
+                def no_layer():
+                    return "hoshiwalfx" not in layers()
+
+                def motion_region():
+                    sample()
+                    with Image.open(work / "frame.png") as frame:
+                        w, h = frame.size
+                        return frame.crop((w * 9 // 20, h * 9 // 20, w * 11 // 20, h * 11 // 20)).tobytes()
+
+                for name, color in (("blue loop.mp4", BLUE), ("green loop.mp4", GREEN), ("from", RED)):
+                    set_wall(name)
+                    wait_for(lambda: not no_layer(), ui)
+                    wait_for(lambda: no_layer() and sample()[color] > 0.9, ui)
+                    if name.endswith(".mp4"):
+                        before = motion_region()
+                        wait_for(lambda: motion_region() != before, ui)
+                    print(f"Video transition and handoff verified: {name}", flush=True)
+                set_wall("broken.mp4")
+                time.sleep(0.5)
+                assert no_layer(), "a broken video left a transition covering DMS"
+                set_wall("blue loop.mp4")
+                set_wall("from")
+                wait_for(lambda: no_layer() and sample()[RED] > 0.9, ui)
+                print("Niri video smoke test passed", flush=True)
+                return
             if outline_runtime:
                 # The worker must read the precomputed cache after the DMS library is ready.
                 time.sleep(1.0)
@@ -196,5 +235,8 @@ if __name__ == "__main__":
     parser.add_argument("work", type=Path, help="existing empty directory for logs and test state")
     parser.add_argument("--backdrop", action="store_true", help="use a transparent workspace over the DMS backdrop")
     parser.add_argument("--outline-runtime", type=Path, help="test Outline using a prepared runtime and synthetic cached maps")
+    parser.add_argument("--video", action="store_true", help="test transitions to, from and between native video wallpapers")
     args = parser.parse_args()
-    main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime)
+    if args.video and args.outline_runtime:
+        parser.error("--video and --outline-runtime are separate smoke scenarios")
+    main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime, args.video)

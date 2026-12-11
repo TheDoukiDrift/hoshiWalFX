@@ -29,6 +29,9 @@ PluginComponent {
             required property var modelData
             screen: modelData
             wallpaperPath: SessionData.getMonitorWallpaper(modelData.name) || ""
+            videoSource: VideoWallpaperService.isVideo(wallpaperPath)
+            videoPoster: videoSource ? VideoWallpaperService.imageFor(wallpaperPath) : ""
+            videoPending: videoSource && VideoWallpaperService.framePending(wallpaperPath)
             cropEnabled: Theme.getFillMode(SessionData.getMonitorWallpaperFillMode(modelData.name)) === Image.PreserveAspectCrop
             effectsAllowed: !CompositorService.inOverview && !IdleService.isShellLocked
             duration: SessionData.wallpaperTransition === "none"

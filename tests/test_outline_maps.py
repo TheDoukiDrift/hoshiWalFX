@@ -1,3 +1,6 @@
+import contextlib
+import io
+import json
 import runpy
 import tempfile
 import unittest
@@ -59,3 +62,20 @@ class OutlineMapsTest(unittest.TestCase):
             cache = Path(directory)
             worker["publish"](cache, "no-subject", None)
             self.assertEqual(worker["lookup"](cache, "no-subject"), {"status": "no-subject"})
+
+    def test_progress_counts_new_images_but_not_cached_ones(self):
+        worker = self.worker()
+        warm = worker["warm"]
+        warm.__globals__["Segmenter"] = lambda path: lambda image: np.zeros(image.size[::-1], np.float32)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = [root / f"{i}.png" for i in range(3)]
+            for i, path in enumerate(paths):
+                Image.new("RGB", (32, 32), (3, 5, i)).save(path)
+            worker["publish"](root, worker["fingerprint"](paths[0]), None)
+            capture = io.StringIO()
+            with contextlib.redirect_stdout(capture):
+                warm([str(path) for path in paths], root, root / "unused.onnx")
+            events = [json.loads(row) for row in capture.getvalue().splitlines()]
+            self.assertEqual([x["count"] for x in events if x["event"] == "start"], [2])
+            self.assertEqual([x["completed"] for x in events if x["event"] == "progress"], [1, 2])

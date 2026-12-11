@@ -18,7 +18,7 @@ dms ipc call plugins enable hoshiWalFX
 
 Keep the native wallpaper enabled and use **Fill**. Change a static wallpaper through the usual DMS picker or `dms ipc call wallpaper set /absolute/path/to/image.jpg`. No Niri rule is required by the plugin. In Overview and on the lock screen, DMS draws the wallpaper without the effect.
 
-The effect is skipped on first load, on unsupported sources (including videos and solid colors), and in other fill modes. A desktop widget on the same layer may be covered while the effect is visible. The plugin does not add a transition to the built-in DMS menu.
+The effect is skipped on first load, on unsupported sources such as solid colors, and in other fill modes. For video wallpapers, the transition uses the native DMS poster; DMS still runs the player. A playing frame can look different from its poster. If DMS cannot extract a poster, the plugin leaves that change to DMS. A desktop widget on the same layer may be covered while the effect is visible. The plugin does not add a transition to the built-in DMS menu.
 
 ## Set up Outline
 
@@ -27,7 +27,7 @@ Open **DMS Settings → Plugins → HoshiWalFX**. Choose **Outline** from **Tran
 - **NixOS:** the bundle is built from the pinned flake with Nix and linked from the user cache. It does not modify the OS, plugin directory, or system Python.
 - **Other Linux distributions:** setup uses Python 3.11 or newer with `venv` and `pip` to install binary wheels in a private environment. Distributions may ship their venv module separately.
 
-Once installed, a background worker prepares maps for the current wallpapers and the folders configured in DMS. DMS announces the start and end of any new batch. New or edited files are processed at the next scan; previously selected paths are matched by exact path, and on-disk results use the source's content fingerprint. Model inference runs on the CPU and never sends images over the network. All generated files and the optional runtime are kept under `${XDG_CACHE_HOME:-$HOME/.cache}/dms/hoshiWalFX/outline`.
+Once installed, a background worker prepares maps for the current wallpapers and the folders configured in DMS. For video it uses DMS posters that are already available, rather than extracting posters for every video in advance. DMS announces the start and end of any new batch. Plugin settings show setup progress by stage, the downloaded and remaining MiB, and the number of completed and remaining maps. New or edited files are processed at the next scan; previously selected paths are matched by exact path, and on-disk results use the source's content fingerprint. Model inference runs on the CPU and never sends images over the network. All generated files and the optional runtime are kept under `${XDG_CACHE_HOME:-$HOME/.cache}/dms/hoshiWalFX/outline`.
 
 ## Development
 
@@ -49,5 +49,7 @@ dbus-run-session -- python3 tests/niri-smoke.py \
 ```
 
 Pass `--outline-runtime /path/to/outline/runtime` to exercise Outline with a synthetic silhouette and a prewarmed cache. Run the test with the runtime's `bin/python` for the extra image dependencies.
+
+Pass `--video` instead to test all three video handoffs. This test needs FFmpeg to build local clips and to let DMS generate their posters.
 
 See [NOTICE](NOTICE) for upstream attribution and [LICENSE](LICENSE) for GPL-3.0.

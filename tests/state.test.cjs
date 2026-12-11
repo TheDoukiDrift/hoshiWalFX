@@ -66,3 +66,19 @@ test("Outline only uses a complete map pair for the incoming wallpaper", () => {
     assert.equal(m.outlinePair("outline", cache, "file:///C.png"), null);
     assert.equal(m.outlinePair("outline", cache, "file:///D.png"), null);
 });
+
+test("video resolves to its DMS poster, never to the media file", () => {
+    const m = machine();
+    assert.equal(m.renderUrl("/tmp/loop.mp4", true, true, "/tmp/preview a.jpg", false), "file:///tmp/preview%20a.jpg");
+    assert.equal(m.renderUrl("/tmp/loop.mp4", true, true, "", true), null);
+    assert.equal(m.renderUrl("/tmp/loop.mp4", true, true, "", false), "");
+    assert.equal(m.renderUrl("/tmp/loop.mp4", false, true, "/tmp/preview.jpg", false), "");
+    assert.equal(m.renderUrl("/tmp/wall.png", true, false, "/tmp/other.jpg", true), "file:///tmp/wall.png");
+});
+
+test("waiting for a video poster does not erase the ready wallpaper", () => {
+    const m = machine();
+    const ready = m.resolve(m.request(m.empty(), "file:///A.jpg"), true, true);
+    assert.equal(m.request(ready, null), ready);
+    assert.equal(m.request(ready, "").phase, "empty");
+});

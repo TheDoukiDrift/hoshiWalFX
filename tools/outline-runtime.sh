@@ -26,7 +26,7 @@ case "$mode" in
                 || { echo "Outline requires Python 3.11 or newer." >&2; exit 1; }
             python3 -m venv "$runtime" || { echo "Install your distribution's Python venv package." >&2; exit 1; }
             "$runtime/bin/python" -m pip --disable-pip-version-check install \
-                --only-binary=:all: -r "$root/tools/outline-requirements.txt"
+                --only-binary=:all: -r "$root/tools/outline-requirements.txt" >&2
         fi
         exec "$runtime/bin/python" "$root/tools/outline-setup.py" "$model"
         ;;

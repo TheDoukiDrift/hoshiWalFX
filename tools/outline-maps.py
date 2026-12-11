@@ -177,7 +177,7 @@ def warm(paths, cache, model):
         return
     emit("start", count=len(waiting))
     segment = Segmenter(model)
-    for key, matching in waiting.items():
+    for completed, (key, matching) in enumerate(waiting.items(), 1):
         path = matching[0]
         try:
             with Image.open(path) as source:
@@ -194,6 +194,8 @@ def warm(paths, cache, model):
         except (OSError, ValueError) as error:
             failures += 1
             print(f"{path.name}: {error}", file=sys.stderr)
+        finally:
+            emit("progress", completed=completed)
     emit("done", failed=failures)
 
 

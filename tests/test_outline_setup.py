@@ -47,3 +47,16 @@ class OutlineSetupTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "size"):
                 helper.download_model(target, source.as_uri(), hashlib.sha256(b"fixture").hexdigest(), 100)
             self.assertFalse(target.exists())
+
+    def test_progress_reports_bytes_and_does_not_finish_before_publish(self):
+        helper = self.installer()
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source, target = root / "origin.onnx", root / "cache/model.onnx"
+            payload = b"a" * (1024 * 1024 + 128)
+            source.write_bytes(payload)
+            events = []
+            helper.download_model(target, source.as_uri(), hashlib.sha256(payload).hexdigest(),
+                                  len(payload), lambda done, total: events.append((done, total, target.is_file())))
+            self.assertEqual(events, [(0, len(payload), False), (1024 * 1024, len(payload), False),
+                                      (len(payload), len(payload), True)])
