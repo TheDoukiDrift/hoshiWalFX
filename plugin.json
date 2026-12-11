@@ -1,0 +1,12 @@
+{
+    "id": "hoshiWalFX",
+    "name": "HoshiWalFX",
+    "description": "A pixelated Contagion transition for static DMS wallpapers.",
+    "version": "0.4.1",
+    "author": "TheDoukiDrift",
+    "type": "daemon",
+    "capabilities": ["daemon", "wallpaper"],
+    "component": "./WallFxDaemon.qml",
+    "icon": "wallpaper",
+    "dependencies": []
+}

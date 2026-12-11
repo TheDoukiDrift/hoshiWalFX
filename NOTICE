@@ -1,0 +1,11 @@
+WallFX for DMS
+
+The Contagion fragment shader and offline map generator are adapted from
+diegoMalagrida/pocket-dots, revision f1480297f2f7b2f806675ee362fbecc5218d5a9a:
+https://github.com/diegoMalagrida/pocket-dots/tree/f1480297f2f7b2f806675ee362fbecc5218d5a9a
+Original files: home/.config/quickshell/shaders/wallfx.frag and
+home/.local/bin/wallfx. Upstream is distributed under GNU GPL version 3.
+
+This port removes Outline, bakes a small deterministic map pool instead of
+generating it at runtime, and uses the DMS wallpaper state instead of awww.
+See LICENSE for the GNU General Public License, version 3.

@@ -1,0 +1,13 @@
+{
+    "id": "hoshiWalFX",
+    "name": "HoshiWalFX",
+    "capabilities": ["daemon", "wallpaper"],
+    "category": "appearance",
+    "repo": "https://github.com/TheDoukiDrift/hoshiWalFX",
+    "author": "TheDoukiDrift",
+    "description": "A pixelated Contagion transition for static DMS wallpapers.",
+    "dependencies": [],
+    "compositors": ["niri"],
+    "distro": ["any"],
+    "screenshot": "https://raw.githubusercontent.com/TheDoukiDrift/hoshiWalFX/main/docs/registry/contagion.png"
+}
