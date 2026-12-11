@@ -40,3 +40,9 @@ test("gallery keeps portrait and landscape proportions and handles unknown sizes
     assert.equal(rows[1].cells[0].width, 100 * (16 / 9));
     assert.equal(picker.rows([], 0, 100, true).length, 0);
 });
+
+test("a movement beyond the threshold counts as a drag, a wobble does not", () => {
+    assert.equal(picker.isDrag(3, 2), false);
+    assert.equal(picker.isDrag(0, 8), false);
+    assert.equal(picker.isDrag(6, 6), true);
+});

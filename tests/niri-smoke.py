@@ -209,6 +209,13 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
                 drag(runtime / env["WAYLAND_DISPLAY"])
                 time.sleep(.35)
                 assert opened(), "drag applied the focused wallpaper"
+                keys("-k", "Tab")
+                time.sleep(.4)
+                drag(runtime / env["WAYLAND_DISPLAY"], 40, 5)
+                time.sleep(.4)
+                assert opened(), "a short drag inside the grid tile applied it"
+                keys("-k", "Tab", "-k", "Tab", "-k", "Tab", "-k", "Tab", "-k", "Tab", "-k", "Tab")
+                time.sleep(.4)
                 sample()
                 with Image.open(work / "frame.png") as img:
                     assert img.convert("RGB").getpixel((w//2, h//2)) != RED, "drag did not browse"

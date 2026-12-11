@@ -19,6 +19,8 @@ Item {
     readonly property real expanded: cardHeight * (vinyl ? 1 : cover ? 1.28 : 16/9)
     readonly property real narrow: (width - expanded) / 14
     readonly property real pitch: cinema ? expanded + 8 : vinyl ? expanded * 0.54 : expanded * 0.34
+    property bool dragging: false
+    property int dragSteps: 0
     property int destination: 0
     property real position: destination
     property int previous: -1
@@ -31,6 +33,18 @@ Item {
         previous = focusIndex;
     }
     Behavior on position { NumberAnimation { duration: film.picker.motion; easing.type: Easing.OutCubic } }
+    function beginDrag() {
+        dragging = true;
+        dragSteps = 0;
+    }
+    function dragTo(dx) {
+        const next = Math.trunc(-dx / Math.max(50, cardHeight * 0.22));
+        if (next !== dragSteps) {
+            picker.moveBy(next - dragSteps);
+            dragSteps = next;
+        }
+    }
+    function endDrag() { dragging = false; }
     function edge(slot) {
         return width / 2 + slot * narrow + Math.max(-0.5, Math.min(0.5, slot)) * (expanded - narrow);
     }
@@ -94,6 +108,9 @@ Item {
                     imageUrl: film.picker.poster(film.picker.files[card.fileIndex])
                     videoUrl: card.chosen && !film.cinema ? film.picker.clipUrl : ""
                     onPicked: film.picker.pick(card.fileIndex)
+                    onDragStarted: film.beginDrag()
+                    onDragMoved: dx => film.dragTo(dx)
+                    onDragFinished: film.endDrag()
                 }
             }
         }

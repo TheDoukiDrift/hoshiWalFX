@@ -17,7 +17,6 @@ PanelWindow {
     required property color outlineInk
     required property string transitionMode
     required property var outlineMaps
-    readonly property bool initialized: renderer.initialized
     color: "transparent"
     visible: renderer.wallpaperUrl !== null && effectsAllowed && renderer.covering && renderer.frontImage.status === Image.Ready
     anchors { left: true; right: true; top: true; bottom: true }

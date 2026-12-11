@@ -40,10 +40,17 @@ PluginComponent {
         }
     }
 
+    function recordChange() {
+        Qt.callLater(WallFx.OutlineService.queueActiveWallpapers);
+        root.rememberPath(SessionData.wallpaperPath || "");
+        if (SessionData.perMonitorWallpaper)
+            root.rememberPath(SessionData.getMonitorWallpaper(CompositorService.getFocusedScreenName()) || "");
+    }
+
     Connections {
         target: SessionData
-        function onWallpaperPathChanged() { Qt.callLater(WallFx.OutlineService.queueActiveWallpapers); }
-        function onMonitorWallpapersChanged() { Qt.callLater(WallFx.OutlineService.queueActiveWallpapers); }
+        function onWallpaperPathChanged() { root.recordChange(); }
+        function onMonitorWallpapersChanged() { root.recordChange(); }
     }
 
     Variants {
@@ -53,7 +60,6 @@ PluginComponent {
             required property var modelData
             screen: modelData
             wallpaperPath: SessionData.getMonitorWallpaper(modelData.name) || ""
-            onWallpaperPathChanged: if (initialized) root.rememberPath(wallpaperPath)
             videoSource: VideoWallpaperService.isVideo(wallpaperPath)
             videoPoster: videoSource ? VideoWallpaperService.imageFor(wallpaperPath) : ""
             videoPending: videoSource && VideoWallpaperService.framePending(wallpaperPath)

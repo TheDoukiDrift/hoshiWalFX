@@ -48,7 +48,7 @@ PanelWindow {
     property bool keyCompare: false
     property bool mouseCompare: false
     readonly property bool comparing: (keyCompare || mouseCompare) && !!current
-    readonly property bool dragging: swipe.active || (gallery && layout.item?.dragging === true)
+    readonly property bool dragging: swipe.active || layout.item?.dragging === true
     readonly property alias search: hud.search
     property string folder: ""
     property int kind: 0
@@ -221,7 +221,7 @@ PanelWindow {
         }
         DragHandler {
             id: swipe
-            enabled: !root.gallery || root.preview
+            enabled: root.preview
             target: null
             yAxis.enabled: false
             property int steps: 0

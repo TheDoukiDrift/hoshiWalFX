@@ -7,6 +7,8 @@ ListView {
     id: gallery
     required property var picker
     readonly property bool hex: picker.view === "hex"
+    property bool dragging: false
+    property real dragOrigin: 0
     readonly property var ratios: picker.files.map(path => hex ? 1 : picker.sizes[path] || 0)
     model: Picker.rows(ratios, width, (hex ? 160 : 145) * picker.zoom, hex)
     readonly property int selection: picker.index
@@ -25,11 +27,21 @@ ListView {
             positionViewAtIndex(activeRow, ListView.Center);
         }
     }
+    function beginDrag() {
+        dragging = true;
+        dragOrigin = contentY;
+    }
+    function dragTo(dx, dy) {
+        contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), dragOrigin - dy));
+    }
+    function endDrag() { dragging = false; }
     function vertical(step) {
         const next = model[activeRow + step];
         if (!next || activeRow < 0)
             return;
         const row = model[activeRow];
+        if (selection < row.start || selection >= row.start + row.cells.length)
+            return;
         const cell = row.cells[selection - row.start];
         const distance = c => Math.abs(c.x + c.width/2 - cell.x - cell.width/2);
         const nearest = next.cells.reduce((a, b) => distance(a) <= distance(b) ? a : b);
@@ -60,6 +72,9 @@ ListView {
                 scale: gallery.hex ? (selected ? 1.035 : 0.94) : 1
                 Behavior on scale { NumberAnimation { duration: gallery.picker.motion; easing.type: Easing.OutCubic } }
                 onPicked: gallery.picker.pick(modelData.index)
+                onDragStarted: gallery.beginDrag()
+                onDragMoved: (dx, dy) => gallery.dragTo(dx, dy)
+                onDragFinished: gallery.endDrag()
             }
         }
     }

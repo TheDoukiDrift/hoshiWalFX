@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import QtQuick.Effects
+import "PickerState.js" as Picker
 
 Item {
     id: tile
@@ -11,6 +12,13 @@ Item {
     property int motion: 0
     property real slantWidth: 0
     signal picked()
+    signal dragStarted()
+    signal dragMoved(real dx, real dy)
+    signal dragFinished()
+    property bool pressed: false
+    property bool moved: false
+    property real pressX: 0
+    property real pressY: 0
     readonly property bool vinyl: mode === "vinyl"
     readonly property bool masked: vinyl || mode === "hex"
     readonly property real shear: slantWidth ? 0.07 : 0
@@ -144,7 +152,37 @@ Item {
             }
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: tile.picked()
+            onPressed: mouse => {
+                tile.pressed = true;
+                tile.moved = false;
+                tile.pressX = mouse.x;
+                tile.pressY = mouse.y;
+            }
+            onPositionChanged: mouse => {
+                if (!tile.pressed)
+                    return;
+                const dx = mouse.x - tile.pressX;
+                const dy = mouse.y - tile.pressY;
+                if (!tile.moved && Picker.isDrag(dx, dy)) {
+                    tile.moved = true;
+                    tile.dragStarted();
+                }
+                if (tile.moved)
+                    tile.dragMoved(dx, dy);
+            }
+            onReleased: {
+                tile.pressed = false;
+                if (tile.moved)
+                    tile.dragFinished();
+            }
+            onCanceled: {
+                tile.pressed = false;
+                if (tile.moved)
+                    tile.dragFinished();
+                tile.moved = false;
+            }
+            // A release after a drag is not a click, so it can never apply the card.
+            onClicked: if (!tile.moved) tile.picked()
         }
     }
 }

@@ -52,3 +52,7 @@ function rows(ratios, width, target, hex) {
     }
     return result;
 }
+
+function isDrag(dx, dy) {
+    return Math.hypot(dx, dy) > 8;
+}
