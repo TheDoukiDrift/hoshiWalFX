@@ -12,7 +12,9 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 from PIL import Image
 
-MAP_VERSION = b"hoshi-outline-2\0"
+MAP_VERSION = b"hoshi-outline-3\0"
+FORMAT_VERSION = 2
+V2_VERSION = b"hoshi-outline-2\0"
 LEGACY_VERSION = b"hoshi-outline-1\0"
 FIELD_MAX = 1280
 SD_RANGE = 16.0
@@ -39,17 +41,44 @@ def value_noise(rng, w, h, scale):
     return top * (1 - fy)[:, None] + bottom * fy[:, None]
 
 
+def fill_holes(foreground):
+    import cv2
+
+    h, w = foreground.shape
+    # Pad with background so every hole is enclosed by the subject, not by the frame.
+    padded = np.pad(foreground, 1, constant_values=0)
+    flood = padded.copy()
+    mask = np.zeros((h + 4, w + 4), np.uint8)
+    cv2.floodFill(flood, mask, (0, 0), 1)
+    holes = (flood[1:-1, 1:-1] == 0) & (foreground == 0)
+    return (foreground.astype(bool) | holes).astype(np.uint8)
+
+
 def make_maps(mask, seed):
     import cv2
 
     h, w = mask.shape
-    foreground = (mask > 0.5).astype(np.uint8)
+    foreground = fill_holes((mask > 0.5).astype(np.uint8))
     _, labels, stats, _ = cv2.connectedComponentsWithStats(foreground, connectivity=8)
-    foreground = ((labels != 0) & (stats[labels, cv2.CC_STAT_AREA] >= 0.002 * w * h)).astype(np.uint8)
+    areas = stats[:, cv2.CC_STAT_AREA].astype(np.int64)
+    # Keep small characters and detached parts, drop single-pixel noise.
+    keep = areas >= max(12, 0.0002 * w * h)
+    keep[0] = False
+    foreground = keep[labels].astype(np.uint8)
     inside = foreground > 0
-    outside = ~inside
-    if not (0.008 <= inside.mean() <= 0.72) or ((mask > 0.1) & (mask < 0.9)).mean() > 0.06:
+    area = float(inside.mean())
+    if not (0.0015 <= area <= 0.92):
         return None
+    parts = np.sort(areas[keep])[::-1]
+    # Scattered text, foliage noise or a hundred specks is not one silhouette.
+    if len(parts) > 24 or (len(parts) > 3 and parts[0] / parts.sum() < 0.5):
+        return None
+    biggest = int(np.argmax(np.where(keep, areas, 0)))
+    _, top, width, height, _ = stats[biggest]
+    # A full-width band resting on the bottom edge is a horizon, not a subject.
+    if width >= 0.9 * w and top + height >= h - 2 and height <= 0.7 * h:
+        return None
+    outside = ~inside
 
     din = cv2.distanceTransform(foreground, cv2.DIST_L2, 5)
     dout = cv2.distanceTransform(1 - foreground, cv2.DIST_L2, 5)
@@ -68,7 +97,7 @@ def make_maps(mask, seed):
     parameter = np.zeros((h, w), np.float32)
     contours, _ = cv2.findContours(foreground, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
     for contour in contours:
-        if len(contour) < 40 or abs(cv2.contourArea(contour)) < 0.0008 * w * h:
+        if len(contour) < 24 or abs(cv2.contourArea(contour)) < 0.0004 * w * h:
             continue
         x, y = contour[:, 0, :].T
         segment = np.hypot(np.roll(x, -1) - x, np.roll(y, -1) - y)
@@ -150,7 +179,9 @@ class Segmenter:
         inputs = {self.session.get_inputs()[0].name: np.ascontiguousarray(pixels.transpose(2, 0, 1)[None])}
         logits = self.session.run(None, inputs)[0][0, 0]
         mask = 1 / (1 + np.exp(-np.clip(logits, -80, 80)))
-        mask = (mask - mask.min()) / max(mask.max() - mask.min(), 1e-6)
+        # Sharpen the probability around 0.5 instead of stretching it: min-max
+        # normalization turns a weak, flat prediction into a confident blob.
+        mask = np.clip((mask - 0.5) * 2.4 + 0.5, 0, 1)
         out = Image.fromarray((mask * 255).astype(np.uint8)).resize(image.size, Image.Resampling.LANCZOS)
         return np.asarray(out, np.float32) / 255
 
@@ -169,15 +200,19 @@ def warm(paths, cache, model):
         try:
             key = fingerprint(path)
             cached = lookup(cache, key)
-            if cached is None and cache.name == "maps-v2":
-                legacy = lookup(cache.parent / "maps-v1", fingerprint(path, LEGACY_VERSION))
-                if legacy is not None:
-                    emit("map", path=filename, version=1, **legacy)
+            if cached is None and cache.name == "maps-v3":
+                for folder, version, format_version in (
+                        (cache.parent / "maps-v2", V2_VERSION, FORMAT_VERSION),
+                        (cache.parent / "maps-v1", LEGACY_VERSION, 1)):
+                    legacy = lookup(folder, fingerprint(path, version))
+                    if legacy is not None:
+                        emit("map", path=filename, version=format_version, **legacy)
+                        break
         except OSError:
             failures += 1
             continue
         if cached is not None:
-            emit("map", path=filename, version=2, **cached)
+            emit("map", path=filename, version=FORMAT_VERSION, **cached)
         else:
             waiting.setdefault(key, []).append(path)
     if not waiting:
@@ -197,7 +232,7 @@ def warm(paths, cache, model):
             record = lookup(cache, key)
             for candidate in matching:
                 if fingerprint(candidate) == key:
-                    emit("map", path=str(candidate), version=2, **record)
+                    emit("map", path=str(candidate), version=FORMAT_VERSION, **record)
         except (OSError, ValueError) as error:
             failures += 1
             print(f"{path.name}: {error}", file=sys.stderr)
@@ -207,7 +242,7 @@ def warm(paths, cache, model):
 
 
 if __name__ == "__main__":
-    cache = Path(sys.argv[1]) / "maps-v2"
+    cache = Path(sys.argv[1]) / "maps-v3"
     cache.mkdir(parents=True, exist_ok=True)
     with (cache / "worker.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

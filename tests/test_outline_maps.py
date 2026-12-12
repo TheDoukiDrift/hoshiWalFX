@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,9 +18,9 @@ class OutlineMapsTest(unittest.TestCase):
         self.assertTrue(file.is_file(), "missing Outline map worker")
         return runpy.run_path(str(file))
 
-    def test_v2_encodes_16_bit_phase_without_reusing_v1_fingerprints(self):
+    def test_v3_encodes_16_bit_phase_without_reusing_older_fingerprints(self):
         worker = self.worker()
-        self.assertEqual(worker["MAP_VERSION"], b"hoshi-outline-2\0")
+        self.assertEqual(worker["MAP_VERSION"], b"hoshi-outline-3\0")
         mask = Image.new("L", (640, 480))
         ImageDraw.Draw(mask).ellipse((100, 40, 540, 440), fill=255)
         field, line = worker["make_maps"](np.asarray(mask, dtype=np.float32) / 255, 7)
@@ -29,7 +29,7 @@ class OutlineMapsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "wall.png"
             path.write_bytes(b"wall")
-            self.assertNotEqual(worker["fingerprint"](path), worker["fingerprint"](path, b"hoshi-outline-1\0"))
+            self.assertNotEqual(worker["fingerprint"](path), worker["fingerprint"](path, worker["V2_VERSION"]))
 
     def test_maps_encode_contour_fill_and_outside(self):
         worker = self.worker()
@@ -51,6 +51,43 @@ class OutlineMapsTest(unittest.TestCase):
         worker = self.worker()
         for value in (0, 1):
             self.assertIsNone(worker["make_maps"](np.full((120, 160), value, dtype=np.float32), 7))
+
+    def test_small_character_keeps_a_map(self):
+        worker = self.worker()
+        mask = Image.new("L", (640, 480))
+        ImageDraw.Draw(mask).ellipse((300, 180, 330, 260), fill=255)
+        self.assertIsNotNone(worker["make_maps"](np.asarray(mask, dtype=np.float32) / 255, 7))
+
+    def test_scattered_text_is_rejected(self):
+        worker = self.worker()
+        mask = Image.new("L", (640, 480))
+        draw = ImageDraw.Draw(mask)
+        for i in range(6):
+            draw.rectangle((60 + i * 90, 200, 110 + i * 90, 280), fill=255)
+        self.assertIsNone(worker["make_maps"](np.asarray(mask, dtype=np.float32) / 255, 7))
+
+    def test_soft_edges_are_accepted(self):
+        worker = self.worker()
+        mask = Image.new("L", (640, 480))
+        ImageDraw.Draw(mask).ellipse((200, 120, 440, 360), fill=255)
+        values = np.asarray(mask.filter(ImageFilter.GaussianBlur(12)), dtype=np.float32) / 255
+        self.assertGreater(((values > 0.1) & (values < 0.9)).mean(), 0.06)
+        self.assertIsNotNone(worker["make_maps"](values, 7))
+
+    def test_holes_are_filled(self):
+        worker = self.worker()
+        mask = Image.new("L", (640, 480))
+        draw = ImageDraw.Draw(mask)
+        draw.ellipse((200, 120, 440, 360), fill=255)
+        draw.ellipse((300, 220, 340, 260), fill=0)
+        field, _ = worker["make_maps"](np.asarray(mask, dtype=np.float32) / 255, 7)
+        self.assertGreater(field[240, 320, 1], 0)
+
+    def test_horizon_band_is_rejected(self):
+        worker = self.worker()
+        mask = Image.new("L", (640, 480))
+        ImageDraw.Draw(mask).rectangle((0, 340, 639, 479), fill=255)
+        self.assertIsNone(worker["make_maps"](np.asarray(mask, dtype=np.float32) / 255, 7))
 
     def test_only_complete_results_match_the_content_fingerprint(self):
         worker = self.worker()
@@ -76,13 +113,13 @@ class OutlineMapsTest(unittest.TestCase):
             worker["publish"](cache, "no-subject", None)
             self.assertEqual(worker["lookup"](cache, "no-subject"), {"status": "no-subject"})
 
-    def test_existing_v1_map_is_available_while_v2_is_generated(self):
+    def test_existing_v1_map_is_available_while_a_newer_map_is_generated(self):
         worker = self.worker()
         warm = worker["warm"]
         warm.__globals__["Segmenter"] = lambda path: lambda image: np.zeros(image.size[::-1], np.float32)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            old, new = root / "maps-v1", root / "maps-v2"
+            old, new = root / "maps-v1", root / "maps-v3"
             old.mkdir()
             new.mkdir()
             path = root / "wall.png"

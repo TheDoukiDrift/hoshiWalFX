@@ -99,7 +99,7 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subjec
         }))
         worker = runpy.run_path(str(ROOT / "tools/outline-maps.py"))
         warm_cache = work / "cache/dms/hoshiWalFX/outline"
-        maps = warm_cache / "maps-v2"
+        maps = warm_cache / "maps-v3"
         maps.mkdir(parents=True)
         (warm_cache / ("runtime" if Path("/etc/NIXOS").is_file() else "venv")).symlink_to(outline_runtime)
         # All three files are cached in this render smoke test; ONNX is not run here.

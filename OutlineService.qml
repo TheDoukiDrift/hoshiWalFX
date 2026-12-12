@@ -19,6 +19,7 @@ Singleton {
     property var maps: ({})
     property var known: ({})
     property var queued: ({})
+    property var pending: ({})
     property var batch: []
     property int libraryTicket: 0
     property bool announcedMissing: false
@@ -42,12 +43,30 @@ Singleton {
         Qt.callLater(drain);
     }
 
-    function queueMedia(path, retryKnown = false) {
-        if (typeof path !== "string")
+    function queueMedia(path, retryKnown = false, requestPoster = false) {
+        if (typeof path !== "string" || !path)
             return;
-        // Never ask DMS to extract posters for the entire library.
-        const poster = VideoWallpaperService.isVideo(path) ? VideoWallpaperService.posters[path] : path;
-        queueWallpaper(poster, retryKnown);
+        if (!VideoWallpaperService.isVideo(path)) {
+            queueWallpaper(path, retryKnown);
+            return;
+        }
+        // Library scans do not extract frames for every video; the picker and the
+        // active wallpaper ask for one, and the map follows when the frame lands.
+        const poster = requestPoster ? VideoWallpaperService.imageFor(path) : (VideoWallpaperService.posters[path] ?? "");
+        if (poster) {
+            delete pending[path];
+            queueWallpaper(poster, retryKnown);
+        } else {
+            pending[path] = true;
+        }
+    }
+
+    // Called when the picker highlights a wallpaper, so a video's poster and map
+    // are ready before Apply starts the transition.
+    function prepare(path) {
+        if (!active || missing)
+            return;
+        queueMedia(path, false, true);
     }
 
     function refreshLibrary() {
@@ -75,9 +94,9 @@ Singleton {
     }
 
     function queueActiveWallpapers() {
-        queueMedia(SessionData.wallpaperPath || "");
+        queueMedia(SessionData.wallpaperPath || "", false, true);
         for (const screen of Quickshell.screens)
-            queueMedia(SessionData.getMonitorWallpaper(screen.name) || "");
+            queueMedia(SessionData.getMonitorWallpaper(screen.name) || "", false, true);
     }
 
     function start() {
@@ -93,6 +112,7 @@ Singleton {
         worker.running = false;
         batch = [];
         queued = ({});
+        pending = ({});
         maps = ({});
         known = ({});
         if (!installer.running)
@@ -142,7 +162,17 @@ Singleton {
     Connections {
         target: VideoWallpaperService
         enabled: root.active
-        function onPostersChanged() { root.queueActiveWallpapers(); }
+        function onPostersChanged() {
+            const waiting = Object.keys(root.pending);
+            for (const video of waiting) {
+                const poster = VideoWallpaperService.posters[video];
+                if (!poster)
+                    continue;
+                delete root.pending[video];
+                root.queueWallpaper(poster);
+            }
+            root.queueActiveWallpapers();
+        }
     }
 
     Process {
@@ -211,7 +241,7 @@ Singleton {
                         const line = Transition.imageUrl(result.line, true);
                         if (field && line)
                             root.maps = Object.assign({}, root.maps, {[key]: {field, line, version: result.version ?? 1}});
-                    } else if (result.version === 2) {
+                    } else if (result.version >= 2) {
                         const updated = Object.assign({}, root.maps);
                         delete updated[key];
                         root.maps = updated;

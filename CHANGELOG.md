@@ -1,13 +1,13 @@
 # Changelog
 
-## 0.9.0 — unreleased
+## 0.8.9 — unreleased
 
 - Added Dissolve, Push, Dither, Scan and Luma transitions, plus map-assisted Hold, Trace and Depth with explicit fallbacks.
-- Updated Outline with a matte silhouette, tapered ink line, pen head and revised timing. New maps encode contour phase with 16-bit precision; existing v1 maps remain available while v2 maps are generated.
+- Updated Outline with a matte silhouette, tapered ink line, pen head and revised timing. New maps encode contour phase with 16-bit precision; existing v1 and v2 maps remain available while v3 maps are generated.
 - Refreshed the picker around a photo-archive theme with flat controls, a layout rail, larger labeled Deck prints, film gates and a contact-sheet Gallery. New installations start in Deck with stronger dimming; existing settings are preserved.
 - Tab cycles Deck, Gallery, Slant and Cinema. Coverflow and Vinyl are experimental settings; the removed Honeycomb layout falls back to Deck.
-
-## 0.8.1 — planned patch
+- Outline maps now keep small characters, fill enclosed holes, harden soft edges and reject scattered text, foliage noise and full-width horizon bands. The v3 cache regenerates in the background while v2 maps stay usable.
+- Video wallpapers get Outline as well: the picker and the active wallpaper request a poster frame, and the map is queued as soon as that frame exists.
 
 - Made the synthetic map and transition seed deterministic for a wallpaper, so desktop and picker previews use the same inputs.
 

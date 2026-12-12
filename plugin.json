@@ -1,8 +1,8 @@
 {
     "id": "hoshiWalFX",
     "name": "HoshiWalFX",
-    "description": "Wallpaper transitions and a photo-archive picker for DMS, with seven layouts and shader previews.",
-    "version": "0.9.0",
+    "description": "Wallpaper transitions and a photo-archive picker for DMS, with six layouts and shader previews.",
+    "version": "0.8.9",
     "author": "TheDoukiDrift",
     "type": "daemon",
     "capabilities": ["daemon", "wallpaper"],

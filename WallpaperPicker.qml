@@ -40,7 +40,10 @@ PanelWindow {
     readonly property bool outlineReady: !!Transition.outlinePair("outline", WallFx.OutlineService.maps, targetFrame)
     readonly property bool canAudition: sourceFrame !== "" && targetFrame !== "" && sourceFrame !== targetFrame
         && Theme.getFillMode(SessionData.getMonitorWallpaperFillMode(targetName)) === Image.PreserveAspectCrop
-    onSelectedChanged: audition = false
+    onSelectedChanged: {
+        audition = false;
+        WallFx.OutlineService.prepare(selected);
+    }
     onCurrentChanged: audition = false
     onTargetNameChanged: audition = false
     onComparingChanged: if (comparing) audition = false
