@@ -32,20 +32,23 @@ Configure wallpaper folders in DMS. Bind `dms ipc call hoshiWalFX toggle` to a s
 Mod+R repeat=false { spawn "dms" "ipc" "call" "hoshiWalFX" "toggle"; }
 ```
 
-Choose a style in **DMS Settings → Plugins → HoshiWalFX → Wallpaper picker**. Deck, Gallery, Slant and Cinema are the main layouts; Coverflow and Vinyl are available separately as experimental layouts. New installations start with Deck; the overlay remembers an existing view. The removed Honeycomb layout falls back to Deck. Adjust background dimming, thumbnail scale, animation speed (zero for still layouts) and muted video autoplay here.
+The compact bottom bar contains the filename, favorite, layout menu, preview and Apply actions; there is no top bar or side rail. The layout menu offers Deck, Gallery, Slant and Cinema, plus the experimental Coverflow and Vinyl layouts. New installations start with Deck; the overlay remembers an existing view. The removed Honeycomb layout falls back to Deck. In **DMS Settings → Plugins → HoshiWalFX → Wallpaper picker**, adjust background dimming, thumbnail scale, animation speed (zero for still layouts) and muted video autoplay.
 
 | Input | Action |
 |---|---|
 | Arrows, wheel, drag, click | Browse |
 | Tab | Next main layout: Deck → Gallery → Slant → Cinema |
-| Type or `/` | Search by filename; Down leaves the search field |
-| Right-click, Ctrl+F or move to the bottom edge | Show filters and actions |
+| Type | Search immediately; a pause of 1.2 seconds starts a new query |
+| `/` / Backspace / Ctrl+U | Start a search / delete a character / clear the query |
+| Click the query | Clear the search |
+| Right-click / move to the bottom edge | Toggle / show the bottom bar |
+| Ctrl+F or hover the bar and click the filter icon | Open filters; the icon stays visible when a filter is active |
 | Ctrl+D / Ctrl+R | Toggle favorite / shuffle filtered results without repeats |
-| Space / hold Alt | Fullscreen preview / compare with the current wallpaper |
+| Space / hold Alt | Fullscreen preview / compare; Space types a space while searching |
 | Ctrl+P | Preview the selected transition without applying; requires Fill and two different usable frames |
 | Enter or click the selected item / Esc | Apply / cancel |
 
-Use the upper heart or clock to filter by favorites or recent changes, including changes made outside the picker. These lists are stored locally in DMS plugin state; history keeps up to 50 distinct paths. Folder, media and sort buttons cycle their options. With per-monitor wallpapers enabled, click the monitor icon to change the target. Selected video playback uses Qt Multimedia. Transitions and comparisons use still frames; an unavailable Outline map falls back to Contagion.
+Use the filter menu for favorites or recent changes, including changes made outside the picker. These lists are stored locally in DMS plugin state; history keeps up to 50 distinct paths. Folder, media and sort rows cycle their options. With per-monitor wallpapers enabled, use the monitor row to change the target. Selected video playback uses Qt Multimedia. Transitions and comparisons use still frames; an unavailable Outline map falls back to Contagion.
 
 ## Choose a transition
 
@@ -86,6 +89,6 @@ Add `--subject-modes` to that command to exercise Hold, Trace and Depth with a p
 
 Pass `--video` instead to test all three video handoffs. This test needs FFmpeg to build local clips and to let DMS generate their posters.
 
-Use `--picker` with `wtype` for the four main layouts, settings, search, history, favorites, dragging via Niri's virtual pointer protocol, comparison and transition preview. Add `--video` for video fixtures. `--showcase` captures all six layouts, including the experimental ones.
+Use `--picker` with `wtype` for the four main layouts, settings, search, history, favorites, dragging via Niri's virtual pointer protocol, comparison and transition preview. Add `--video` for video fixtures, `--light` for the light theme, or `--still` for zero picker motion. `--showcase` captures all six layouts, including the experimental ones.
 
 See [NOTICE](NOTICE) for upstream attribution and [LICENSE](LICENSE) for GPL-3.0.

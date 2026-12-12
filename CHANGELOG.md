@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 — unreleased
+
+- Replaced the picker’s top bar and layout rail with one compact DMS-themed bottom bar, including filter and layout popovers.
+- Added immediate filename search with a timed reset, subsequence matching and clear controls; Tab cycles the four main layouts.
+- Kept Coverflow and Vinyl available in the layout menu, and retained reduced-motion support for the controls.
+
 ## 0.8.9 — unreleased
 
 - Added Dissolve, Push, Dither, Scan and Luma transitions, plus map-assisted Hold, Trace and Depth with explicit fallbacks.
