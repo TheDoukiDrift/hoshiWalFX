@@ -82,6 +82,8 @@ dbus-run-session -- python3 tests/niri-smoke.py \
 
 Pass `--outline-runtime /path/to/outline/runtime` to exercise Outline with a synthetic silhouette and a prewarmed cache. Run the test with the runtime's `bin/python` for the extra image dependencies.
 
+Add `--subject-modes` to that command to exercise Hold, Trace and Depth with a prewarmed silhouette. The test checks their minimum durations and verifies that Hold preserves the old subject while the background changes.
+
 Pass `--video` instead to test all three video handoffs. This test needs FFmpeg to build local clips and to let DMS generate their posters.
 
 Use `--picker` with `wtype` for all seven layouts, settings, search, history, favorites, dragging via Niri's virtual pointer protocol, comparison and transition preview. Add `--video` for video fixtures.

@@ -5,8 +5,10 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
+import "." as WallFx
 
 WallFxDaemon {
+    id: host
     LazyLoader {
         id: options
         PanelWindow {
@@ -27,7 +29,10 @@ WallFxDaemon {
         target: "wallfxTest"
         function settings(): void { options.active = true; }
         function transition(key: string): void {
-            SettingsData.setPluginSetting("hoshiWalFX", "transition", key);
+            PluginService.savePluginData("hoshiWalFX", "transition", key);
+        }
+        function transitionStatus(): string {
+            return JSON.stringify({mode: host.transitionMode, maps: Object.keys(WallFx.OutlineService.maps)});
         }
         function choose(key: string): string {
             for (const widget of options.item.form.content) {

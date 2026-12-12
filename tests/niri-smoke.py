@@ -18,8 +18,8 @@ BLUE = (25, 82, 188)
 GREEN = (22, 145, 78)
 
 
-def wait_for(probe, process):
-    until = time.monotonic() + 15
+def wait_for(probe, process, timeout=15):
+    until = time.monotonic() + timeout
     while time.monotonic() < until and process.poll() is None:
         if result := probe():
             return result
@@ -27,7 +27,7 @@ def wait_for(probe, process):
     raise RuntimeError(f"timed out waiting for PID {process.pid}; exit={process.poll()}")
 
 
-def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
+def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subject_modes):
     runtime = work / "run"
     runtime.mkdir(mode=0o700)
     env = os.environ.copy()
@@ -45,7 +45,7 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
         env[f"XDG_{key}_HOME"] = str(directory)
     conf = work / "config/dms/plugins"
     conf.mkdir(parents=True)
-    if picker:
+    if picker or subject_modes:
         plugin = conf / "hoshiWalFX"
         shutil.copytree(ROOT, plugin, ignore=shutil.ignore_patterns(".git", ".superpowers", "__pycache__"))
         manifest = json.loads((plugin / "plugin.json").read_text())
@@ -90,6 +90,9 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
     if showcase:
         prefs["wallpaperFolders"] = [{"path": str(showcase.parent), "recursive": False}]
         prefs["wallpaperPath"] = str(showcase)
+        (conf.parent / "plugin_settings.json").write_text(json.dumps({
+            "hoshiWalFX": {"enabled": False, "pickerView": "slant"}
+        }))
     if outline_runtime:
         (conf.parent / "plugin_settings.json").write_text(json.dumps({
             "hoshiWalFX": {"enabled": False, "transition": "outline"}
@@ -169,6 +172,8 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
                 subprocess.run(["wtype", "-k", "Right"], env=env, check=True)
                 for mode in modes:
                     time.sleep(1)
+                    current_view = json.loads((conf.parent / "plugin_settings.json").read_text())["hoshiWalFX"].get("pickerView", "deck")
+                    assert current_view == mode, f"showcase captured {current_view} as {mode}"
                     subprocess.run(["grim", str(work / f"{mode}.png")], env=env, check=True)
                     subprocess.run(["wtype", "-k", "Tab"], env=env, check=True)
                 return
@@ -187,13 +192,22 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
                 def opened():
                     return "hoshiwalfx-picker" in layers()
 
+                def picker_at_rest():
+                    sample()
+                    with Image.open(work / "frame.png") as img:
+                        w, h = img.size
+                        r, g, _ = img.convert("RGB").getpixel((w // 20, h // 8))
+                        return 50 < r < 100 and g < 30
+
                 toggle()
                 wait_for(opened, ui)
                 for mode in modes:
                     if mode != "slant":
                         keys("-k", "Tab")
                     time.sleep(0.5)
-                    sample()
+                    current_view = json.loads((conf.parent / "plugin_settings.json").read_text())["hoshiWalFX"].get("pickerView", "deck")
+                    assert current_view == mode, f"Tab selected {current_view}, expected {mode}"
+                    wait_for(lambda: sample(True)[RED] > .005, ui)
                     shutil.copy(work / "frame.png", work / f"{mode}.png")
                     with Image.open(work / "frame.png") as img:
                         w, h = img.size
@@ -201,6 +215,17 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
                         assert 50 < corner[0] < 100 and corner[1] < 30, (mode, corner)
                         colors = np.asarray(img.convert("RGB"), dtype=np.int16)
                         assert np.all(np.abs(colors - RED) <= 3, axis=-1).mean() > 0.005, mode
+                        if mode == "grid":
+                            red = np.all(np.abs(colors - RED) <= 3, axis=-1)
+                            ys, xs = np.where(red)
+                            caption = colors[ys.max()+1:ys.max()+19, xs.min():xs.max()+1]
+                            assert np.all(caption < 90, axis=-1).mean() > .5, "selected gallery print lacks its caption"
+                        if mode == "hex":
+                            red = np.all(np.abs(colors - RED) <= 3, axis=-1)
+                            ys, xs = np.where(red)
+                            tile = colors[max(0, ys.min()-5):ys.max()+6, max(0, xs.min()-5):xs.max()+6]
+                            focus = (tile[..., 0] > 150) & (tile[..., 1] > 130) & (tile[..., 2] > 180)
+                            assert focus.sum() > 100, "hex selection needs a visible focus outline"
                         if mode == "coverflow":
                             radius = int(min(h * .448, w * .2752) * .46)
                             center = colors[h//2-radius:h//2+radius, w//2-int(radius*1.28):w//2+int(radius*1.28)]
@@ -255,14 +280,14 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
                 keys("-k", "space", "-M", "ctrl", "p", "-m", "ctrl")
                 wait_for(lambda: (s := sample(True))[RED] > .1 and s[GREEN] > .1, ui)
                 shutil.copy(work / "frame.png", work / "effect.png")
-                keys("-k", "Left", "-k", "Right")
+                wait_for(picker_at_rest, ui)
                 for transition in ("push", "dither", "scan", "luma"):
                     print("preview", transition, flush=True)
                     ipc("wallfxTest", "transition", transition)
                     keys("-M", "ctrl", "p", "-m", "ctrl")
                     wait_for(lambda: ((s := sample(True))[RED] > .1 and s[GREEN] > .1)
                              or (transition == "luma" and s["red_green_mix"] > .2), ui)
-                    keys("-k", "Left", "-k", "Right")
+                    wait_for(picker_at_rest, ui)
                 ipc("wallfxTest", "transition", "dissolve")
                 keys("-M", "ctrl", "p", "-m", "ctrl")
                 wait_for(lambda: (s := sample(True))[RED] > .1 and s[GREEN] > .1, ui)
@@ -316,6 +341,48 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
                 wait_for(lambda: "hoshiwalfx" not in layers() and sample()[BLUE] > 0.95, ui)
                 assert "hoshiWalFX/" not in (work / "dms.log").read_text(), "check plugin diagnostics in dms.log"
                 print("Picker cancel and search/apply passed")
+                return
+            if subject_modes:
+                status = lambda: json.loads(ipc("wallfxTest", "transitionStatus"))
+                wait_for(lambda: any("to%20wall.png" in path for path in status()["maps"]), ui)
+                time.sleep(1.0)
+                for mode, minimum in (("hold", 1.5), ("trace", 2.0), ("depth", 1.5)):
+                    ipc("wallfxTest", "transition", mode)
+                    wait_for(lambda: status()["mode"] == mode, ui)
+                    started = time.monotonic()
+                    pending = subprocess.Popen([*dms, "ipc", "call", "wallpaper", "set", str(wallpapers / "to wall.png")],
+                                               env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                    wait_for(lambda: "hoshiwalfx" in layers(), ui, timeout=45)
+                    visible_at = time.monotonic()
+                    if mode == "hold":
+                        separated = False
+                        while time.monotonic() - visible_at < 1.4:
+                            sample(True)
+                            with Image.open(work / "frame.png") as img:
+                                pixels = np.asarray(img.convert("RGB"), dtype=np.int16)
+                                h, w = pixels.shape[:2]
+                                center = pixels[h*4//10:h*6//10, w*4//10:w*6//10]
+                                side = pixels[h*4//10:h*6//10, w//20:w//8]
+                                old_subject = np.all(np.abs(center - RED) <= 4, axis=-1).mean()
+                                new_background = np.all(np.abs(side - BLUE) <= 4, axis=-1).mean()
+                                if old_subject > .7 and new_background > .7:
+                                    separated = True
+                                    break
+                        assert separated, "Hold did not keep the old subject while revealing the background"
+                    else:
+                        time.sleep(.45)
+                        sample(True)
+                    shutil.copy(work / "frame.png", work / f"{mode}.png")
+                    wait_for(lambda: sample()[BLUE] > .95 and "hoshiwalfx" not in layers(), ui)
+                    elapsed = time.monotonic() - started
+                    assert elapsed >= minimum - .1, (mode, elapsed)
+                    output, error = pending.communicate(timeout=30)
+                    assert pending.returncode == 0 and output.startswith("SUCCESS:"), error or output
+                    print(f"{mode}: silhouette map used, duration {elapsed:.2f}s", flush=True)
+                    set_wall("from")
+                    wait_for(lambda: sample()[RED] > .95 and "hoshiwalfx" not in layers(), ui)
+                assert "hoshiWalFX/" not in (work / "dms.log").read_text(), "check plugin diagnostics in dms.log"
+                print("Subject transition smoke test passed", flush=True)
                 return
             if video:
                 def no_layer():
@@ -411,10 +478,13 @@ if __name__ == "__main__":
     parser.add_argument("--video", action="store_true", help="test transitions to, from and between native video wallpapers")
     parser.add_argument("--picker", action="store_true", help="exercise the overlay with wtype")
     parser.add_argument("--showcase", type=Path, help="capture the seven views using this wallpaper and its folder")
+    parser.add_argument("--subject-modes", action="store_true", help="exercise Hold, Trace and Depth with prewarmed maps")
     args = parser.parse_args()
     if args.video and args.outline_runtime:
         parser.error("--video and --outline-runtime are separate smoke scenarios")
     if args.showcase and (not args.showcase.is_file() or args.video or args.picker or args.outline_runtime):
         parser.error("--showcase takes an existing image and runs separately")
+    if args.subject_modes and (not args.outline_runtime or args.picker or args.video or args.showcase):
+        parser.error("--subject-modes requires --outline-runtime and runs separately")
     main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime, args.video, args.picker,
-         args.showcase.resolve() if args.showcase else None)
+         args.showcase.resolve() if args.showcase else None, args.subject_modes)
