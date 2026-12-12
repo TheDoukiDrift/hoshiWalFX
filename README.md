@@ -1,6 +1,6 @@
 # HoshiWalFX
 
-[![WARN-LLM GENERATED](https://img.shields.io/badge/WARN-LLM%20GENERATED-FF6347)](https://github.com/40ants/ai-badges)
+[![LLM Assistant Code](https://img.shields.io/badge/LLM_Assistant_Code-FF6347?style=for-the-badge)](https://shields.io/badges)
 
 Wallpaper transitions and a photo-archive picker for DMS, including **Contagion** and silhouette-based **Outline** transitions adapted from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots). Transitions work through the native DMS picker, IPC and the HoshiWalFX overlay; DMS still renders the wallpaper at rest and manages the palette.
 
