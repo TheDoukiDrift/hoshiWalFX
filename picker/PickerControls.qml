@@ -7,7 +7,7 @@ import qs.Common
 import qs.DCommon.Common
 import qs.DCommon.Widgets
 import "PickerState.js" as Picker
-import "TransitionState.js" as Transition
+import "../transitions/TransitionState.js" as Transition
 
 Item {
     id: hud

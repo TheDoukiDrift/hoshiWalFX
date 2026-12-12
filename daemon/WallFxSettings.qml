@@ -4,8 +4,9 @@ import qs.Common
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
 import qs.Widgets
-import "." as WallFx
-import "PickerState.js" as Picker
+import "../outline" as WallFx
+import "../picker" as PickerComponents
+import "../picker/PickerState.js" as Picker
 
 PluginSettings {
     id: root
@@ -59,7 +60,7 @@ PluginSettings {
         color: Theme.surfaceText
         font.bold: true
     }
-    PickerStyles {
+    PickerComponents.PickerStyles {
         width: parent ? parent.width : 0
         current: Picker.view(SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "deck"))
         onChosen: key => root.saveValue("pickerView", key)
@@ -69,7 +70,7 @@ PluginSettings {
         color: Theme.surfaceVariantText
         font.bold: true
     }
-    PickerStyles {
+    PickerComponents.PickerStyles {
         width: parent ? parent.width : 0
         modes: Picker.experimentalViews
         current: Picker.view(SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "deck"))

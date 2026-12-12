@@ -5,9 +5,11 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
-import "." as WallFx
+import "daemon" as Daemon
+import "outline" as WallFx
+import "picker" as PickerComponents
 
-WallFxDaemon {
+Daemon.WallFxDaemon {
     id: host
     LazyLoader {
         id: options
@@ -16,7 +18,7 @@ WallFxDaemon {
             WlrLayershell.layer: WlrLayer.Overlay
             color: Theme.surface
             property alias form: settingsForm
-            WallFxSettings {
+            Daemon.WallFxSettings {
                 id: settingsForm
                 pluginService: PluginService
                 width: Math.min(780, parent.width - 32)
@@ -36,7 +38,7 @@ WallFxDaemon {
         }
         function choose(key: string): string {
             for (const widget of options.item.form.content) {
-                if (widget instanceof PickerStyles && widget.modes.includes(key)) {
+                if (widget instanceof PickerComponents.PickerStyles && widget.modes.includes(key)) {
                     widget.chosen(key);
                     options.active = false;
                     return SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "");

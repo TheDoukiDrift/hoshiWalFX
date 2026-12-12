@@ -5,9 +5,10 @@ import Quickshell.Io
 import qs.Common
 import qs.Modules.Plugins
 import qs.Services
-import "." as WallFx
-import "PickerState.js" as Picker
-import "TransitionState.js" as Transition
+import "../outline" as WallFx
+import "../picker" as PickerComponents
+import "../picker/PickerState.js" as Picker
+import "../transitions/TransitionState.js" as Transition
 
 PluginComponent {
     id: root
@@ -36,7 +37,7 @@ PluginComponent {
 
     LazyLoader {
         id: picker
-        WallpaperPicker {
+        PickerComponents.WallpaperPicker {
             onDismiss: picker.active = false
         }
     }

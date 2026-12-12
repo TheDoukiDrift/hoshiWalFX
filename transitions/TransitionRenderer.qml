@@ -169,20 +169,20 @@ Item {
 
     MapImage {
         id: fieldImage
-        source: root.activeOutline ? root.activeOutline.field : Qt.resolvedUrl("assets/field-" + root.mapSlot + ".png")
+        source: root.activeOutline ? root.activeOutline.field : Qt.resolvedUrl("../assets/field-" + root.mapSlot + ".png")
     }
 
     MapImage {
         id: lineImage
-        source: root.activeOutline ? root.activeOutline.line : Qt.resolvedUrl("assets/line-" + root.mapSlot + ".png")
+        source: root.activeOutline ? root.activeOutline.line : Qt.resolvedUrl("../assets/line-" + root.mapSlot + ".png")
     }
 
     ShaderEffect {
         anchors.fill: parent
         visible: root.frameState.phase === "running"
-        fragmentShader: Qt.resolvedUrl(root.activeMode.id === "outline" ? "shaders/outline.frag.qsb"
-                                      : root.activeMode.id === "contagion" ? "shaders/contagion.frag.qsb"
-                                      : "shaders/transitions.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(root.activeMode.id === "outline" ? "../shaders/outline.frag.qsb"
+                                      : root.activeMode.id === "contagion" ? "../shaders/contagion.frag.qsb"
+                                      : "../shaders/transitions.frag.qsb")
         property var oldTex: root.frontImage
         property var newTex: root.incomingImage
         property var fieldTex: fieldImage

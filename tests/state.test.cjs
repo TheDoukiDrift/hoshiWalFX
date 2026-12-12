@@ -3,7 +3,7 @@ const {existsSync, readFileSync} = require("node:fs");
 const path = require("node:path");
 const {test} = require("node:test");
 const vm = require("node:vm");
-const source = path.join(__dirname, "../TransitionState.js");
+const source = path.join(__dirname, "../transitions/TransitionState.js");
 
 function machine() {
     assert.ok(existsSync(source), "missing wallpaper state machine");

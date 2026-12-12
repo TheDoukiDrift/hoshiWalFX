@@ -3,7 +3,7 @@ const {readFileSync} = require("node:fs");
 const {test} = require("node:test");
 const vm = require("node:vm");
 const picker = {};
-vm.runInNewContext(readFileSync(`${__dirname}/../PickerState.js`, "utf8").replace(/^\.pragma library$/m, ""), picker);
+vm.runInNewContext(readFileSync(`${__dirname}/../picker/PickerState.js`, "utf8").replace(/^\.pragma library$/m, ""), picker);
 
 test("saved layouts survive upgrades and removed Honeycomb migrates to Deck", () => {
     for (const key of ["vinyl", "grid", "slant", "deck", "cinema", "coverflow"])

@@ -2,7 +2,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import "TransitionState.js" as Transition
+import "../transitions" as Transitions
+import "../transitions/TransitionState.js" as Transition
 
 PanelWindow {
     id: root
@@ -26,7 +27,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.namespace: "hoshiwalfx"
 
-    TransitionRenderer {
+    Transitions.TransitionRenderer {
         id: renderer
         anchors.fill: parent
         display: root.screen

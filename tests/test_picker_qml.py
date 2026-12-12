@@ -15,8 +15,8 @@ class PickerQmlTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             for name in ("PickerTile.qml", "PickerState.js", "PickerTheme.js"):
-                shutil.copy(ROOT / name, work)
-            gate = ROOT / "PickerVideoGate.qml"
+                shutil.copy(ROOT / "picker" / name, work)
+            gate = ROOT / "picker/PickerVideoGate.qml"
             if gate.exists():
                 shutil.copy(gate, work)
             for test in (ROOT / "tests/qml").glob("tst_*.qml"):

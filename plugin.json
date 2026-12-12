@@ -6,8 +6,8 @@
     "author": "TheDoukiDrift",
     "type": "daemon",
     "capabilities": ["daemon", "wallpaper"],
-    "component": "./WallFxDaemon.qml",
-    "settings": "./WallFxSettings.qml",
+    "component": "./daemon/WallFxDaemon.qml",
+    "settings": "./daemon/WallFxSettings.qml",
     "icon": "wallpaper",
     "dependencies": [],
     "permissions": ["settings_write", "process", "network"]

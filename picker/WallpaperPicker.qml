@@ -6,8 +6,9 @@ import Quickshell.Wayland
 import qs.Common
 import qs.Services
 import "PickerState.js" as Picker
-import "TransitionState.js" as Transition
-import "." as WallFx
+import "../transitions" as Transitions
+import "../transitions/TransitionState.js" as Transition
+import "../outline" as WallFx
 
 PanelWindow {
     id: root
@@ -366,7 +367,7 @@ PanelWindow {
         Loader {
             anchors.fill: parent
             active: root.audition
-            sourceComponent: TransitionRenderer {
+            sourceComponent: Transitions.TransitionRenderer {
                 display: root.screen
                 wallpaperUrl: root.sourceFrame
                 effectsAllowed: true

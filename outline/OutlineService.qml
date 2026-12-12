@@ -5,13 +5,13 @@ import Quickshell
 import Quickshell.Io
 import qs.Common
 import qs.Services
-import "TransitionState.js" as Transition
+import "../transitions/TransitionState.js" as Transition
 
 Singleton {
     id: root
 
     readonly property string cache: Paths.strip(Paths.cache) + "/hoshiWalFX/outline"
-    readonly property string launcher: Paths.strip(Qt.resolvedUrl("tools/outline-runtime.sh"))
+    readonly property string launcher: Paths.strip(Qt.resolvedUrl("../tools/outline-runtime.sh"))
     readonly property bool busy: installer.running || worker.running
     property bool active: false
     property bool missing: false
