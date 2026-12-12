@@ -26,6 +26,9 @@ WallFxDaemon {
     IpcHandler {
         target: "wallfxTest"
         function settings(): void { options.active = true; }
+        function transition(key: string): void {
+            SettingsData.setPluginSetting("hoshiWalFX", "transition", key);
+        }
         function choose(key: string): string {
             for (const widget of options.item.form.content) {
                 if (widget instanceof PickerStyles) {

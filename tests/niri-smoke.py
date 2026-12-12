@@ -81,7 +81,7 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
     if picker:
         Image.new("RGB", (480, 720), GREEN).save(wallpapers / "forest.png")
         (conf.parent / "plugin_settings.json").write_text(json.dumps({
-            "hoshiWalFX": {"enabled": False, "transition": "outline"}
+            "hoshiWalFX": {"enabled": False, "transition": "outline", "pickerView": "slant"}
         }))
         for i in range(40):
             Image.new("RGB", (320, 480) if i % 3 == 0 else (640, 360), (40 + 4*i, 150 - 3*i, 100 + 3*i)).save(wallpapers / f"scene {i:02}.png")
@@ -96,7 +96,7 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
         }))
         worker = runpy.run_path(str(ROOT / "tools/outline-maps.py"))
         warm_cache = work / "cache/dms/hoshiWalFX/outline"
-        maps = warm_cache / "maps-v1"
+        maps = warm_cache / "maps-v2"
         maps.mkdir(parents=True)
         (warm_cache / ("runtime" if Path("/etc/NIXOS").is_file() else "venv")).symlink_to(outline_runtime)
         # All three files are cached in this render smoke test; ONNX is not run here.
@@ -136,15 +136,18 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
             def layers():
                 return subprocess.check_output(["niri", "msg", "layers"], env=env, text=True)
 
-            def sample():
+            def sample(full=False):
                 frame = work / "frame.png"
                 subprocess.run(["grim", str(frame)], env=env, check=True, stdout=subprocess.DEVNULL)
                 with Image.open(frame) as img:
-                    mid = img.crop((0, 7 * img.height // 10, img.width, 9 * img.height // 10)).convert("RGB")
+                    mid = (img if full else img.crop((0, 7 * img.height // 10, img.width, 9 * img.height // 10))).convert("RGB")
                     pixels = np.asarray(mid, dtype=np.int16)
                     # Compositing and video conversion can round individual channels.
                     tolerance = 4
                     coverage = {c: np.all(np.abs(pixels - c) <= tolerance, axis=-1).mean() for c in (RED, BLUE, GREEN)}
+                    coverage["red_green_mix"] = np.all(
+                        (pixels > (35, 45, 40)) & (pixels < (170, 130, 80)), axis=-1
+                    ).mean()
                     if outline_runtime:
                         center = img.convert("RGB").crop((img.width // 6, img.height // 5,
                                                          5 * img.width // 6, 4 * img.height // 5))
@@ -195,7 +198,7 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
                     with Image.open(work / "frame.png") as img:
                         w, h = img.size
                         corner = img.convert("RGB").getpixel((w // 20, h // 8))
-                        assert corner[0] > 120 and corner[1] < 55, (mode, corner)
+                        assert 50 < corner[0] < 100 and corner[1] < 30, (mode, corner)
                         colors = np.asarray(img.convert("RGB"), dtype=np.int16)
                         assert np.all(np.abs(colors - RED) <= 3, axis=-1).mean() > 0.005, mode
                         if mode == "coverflow":
@@ -248,9 +251,21 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase):
                 wait_for(lambda: sample()[RED] > 0.90, ui)
                 compare.wait(timeout=2)
                 wait_for(lambda: sample()[GREEN] > 0.90, ui)
+                ipc("wallfxTest", "transition", "dissolve")
                 keys("-k", "space", "-M", "ctrl", "p", "-m", "ctrl")
-                wait_for(lambda: (s := sample())[RED] > .1 and s[GREEN] > .1, ui)
+                wait_for(lambda: (s := sample(True))[RED] > .1 and s[GREEN] > .1, ui)
                 shutil.copy(work / "frame.png", work / "effect.png")
+                keys("-k", "Left", "-k", "Right")
+                for transition in ("push", "dither", "scan", "luma"):
+                    print("preview", transition, flush=True)
+                    ipc("wallfxTest", "transition", transition)
+                    keys("-M", "ctrl", "p", "-m", "ctrl")
+                    wait_for(lambda: ((s := sample(True))[RED] > .1 and s[GREEN] > .1)
+                             or (transition == "luma" and s["red_green_mix"] > .2), ui)
+                    keys("-k", "Left", "-k", "Right")
+                ipc("wallfxTest", "transition", "dissolve")
+                keys("-M", "ctrl", "p", "-m", "ctrl")
+                wait_for(lambda: (s := sample(True))[RED] > .1 and s[GREEN] > .1, ui)
                 keys("-k", "End")
                 time.sleep(.4)
                 assert opened() and sample()[GREEN] < .1, "selection did not cancel preview"
