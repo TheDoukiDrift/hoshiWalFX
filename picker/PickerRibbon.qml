@@ -110,14 +110,14 @@ Item {
                 readonly property real side: Math.max(-1, Math.min(1, slot))
                 readonly property real offsetX: film.deck ? slot * width * 0.058
                     : film.cover ? side * width * 0.52 + slot * Math.min(film.pitch, film.width * 0.116)
-                    : film.vinyl ? slot * film.pitch - centerLift * width * 0.07
+                    : film.vinyl ? slot * film.pitch - centerLift * width * 0.04
                     : slot * film.pitch
                 width: film.slant ? film.edge(slot + 0.5) - film.edge(slot - 0.5) : film.expanded
                 height: film.cardHeight
                 x: film.slant ? film.edge(slot - 0.5) : (film.width - width)/2 + offsetX
                 y: film.deck ? -depth * height * 0.07
-                    : film.vinyl ? slot * height * 0.11 + centerLift * height * 0.07 : 0
-                z: film.vinyl ? 10 + slot + centerLift * 4 : 10 - depth
+                    : film.vinyl ? slot * height * 0.11 - centerLift * height * 0.11 : 0
+                z: film.vinyl ? 10 + slot : 10 - depth
                 scale: film.cinema || film.slant ? 1 : 1 - Math.min(depth, 4) * (film.vinyl ? 0.111 : 0.064)
                 opacity: film.vinyl ? 1
                     : film.slant ? Math.max(0.43, 1 - 0.57 * depth / 7.5)
