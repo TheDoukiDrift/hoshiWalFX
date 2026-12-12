@@ -211,6 +211,7 @@ Item {
         visible: opacity > 0
         enabled: hud.picker.controls
         Behavior on opacity { DAnim { duration: hud.duration } }
+        Behavior on width { DAnim { duration: hud.duration } }
         ElevationShadow {
             anchors.fill: parent
             level: Style.elevationLevel2
@@ -299,7 +300,7 @@ Item {
             }
             MotionIcon {
                 id: filterButton
-                visible: hud.filtersActive || barHover.hovered || hud.popover === "filters"
+                visible: hud.filtersActive || barHover.hovered
                 iconName: "filter_list"
                 tooltipText: qsTr("Filters · Ctrl+F")
                 onClicked: { hud.openFilters(); hud.picker.browse(); }
