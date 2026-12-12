@@ -116,10 +116,10 @@ Item {
                 height: film.cardHeight
                 x: film.slant ? film.edge(slot - 0.5) : (film.width - width)/2 + offsetX
                 y: film.deck ? -depth * height * 0.07
-                    : film.vinyl ? slot * height * 0.11 - centerLift * height * 0.11 : 0
+                    : film.vinyl ? slot * height * 0.11 - centerLift * height * 0.20 : 0
                 z: film.vinyl ? 10 + slot : 10 - depth
                 scale: film.cinema || film.slant ? 1 : 1 - Math.min(depth, 4) * (film.vinyl ? 0.111 : 0.064)
-                opacity: film.vinyl ? 1
+                opacity: film.vinyl ? Math.max(0.35, 1 - depth * 0.16)
                     : film.slant ? Math.max(0.43, 1 - 0.57 * depth / 7.5)
                     : Math.max(0, 1 - depth * (film.deck ? 0.19 : 0.17))
                 rotation: film.deck ? slot * 3.4 + Picker.printJitter(film.picker.files[fileIndex] ?? "") : 0
