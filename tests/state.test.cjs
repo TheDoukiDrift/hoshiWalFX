@@ -67,6 +67,30 @@ test("Outline only uses a complete map pair for the incoming wallpaper", () => {
     assert.equal(m.outlinePair("outline", cache, "file:///D.png"), null);
 });
 
+test("transition modes select their documented fallback when subject maps are missing", () => {
+    const m = machine();
+    const pair = {field: "/field.png", line: "/line.png"};
+    for (const id of ["contagion", "dissolve", "push", "dither", "scan", "luma"])
+        assert.equal(m.resolveMode(id, false).id, id);
+    for (const [id, fallback] of [["outline", "contagion"], ["hold", "dissolve"], ["trace", "contagion"], ["depth", "dissolve"]]) {
+        assert.equal(m.resolveMode(id, false).id, fallback);
+        assert.equal(m.resolveMode(id, true).id, id);
+        assert.equal(m.mapPair(id, {wall: pair}, "wall"), pair);
+    }
+    assert.equal(m.resolveMode("unknown", false).id, "contagion");
+    assert.equal(m.mapPair("hold", {wall: {field: "/field.png"}}, "wall"), null);
+});
+
+test("the same wallpaper produces the same synthetic map and seed", () => {
+    const m = machine();
+    const first = m.parameters("file:///wall.png");
+    const second = m.parameters("file:///wall.png");
+    assert.equal(first.slot, second.slot);
+    assert.equal(first.seed, second.seed);
+    assert.ok(first.slot >= 0 && first.slot < 3);
+    assert.notEqual(first.seed, m.parameters("file:///other.png").seed);
+});
+
 test("video resolves to its DMS poster, never to the media file", () => {
     const m = machine();
     assert.equal(m.renderUrl("/tmp/loop.mp4", true, true, "/tmp/preview a.jpg", false), "file:///tmp/preview%20a.jpg");

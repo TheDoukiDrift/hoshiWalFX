@@ -30,19 +30,32 @@ PluginSettings {
         }
     }
 
+    StyledText {
+        text: qsTr("Wallpaper transition")
+        color: Theme.surfaceText
+        font.bold: true
+    }
     SelectionSetting {
         settingKey: "transition"
         label: qsTr("Transition")
-        description: qsTr("Outline falls back to Contagion when a wallpaper has no prepared silhouette.")
+        description: qsTr("Outline, Hold, Trace and Depth need a prepared silhouette. When unavailable, a map-free transition is used.")
         options: [
             {label: qsTr("Contagion"), value: "contagion"},
-            {label: qsTr("Outline"), value: "outline"}
+            {label: qsTr("Dissolve"), value: "dissolve"},
+            {label: qsTr("Push"), value: "push"},
+            {label: qsTr("Dither"), value: "dither"},
+            {label: qsTr("Scan"), value: "scan"},
+            {label: qsTr("Luma"), value: "luma"},
+            {label: qsTr("Outline · requires maps"), value: "outline"},
+            {label: qsTr("Hold · requires maps"), value: "hold"},
+            {label: qsTr("Trace · requires maps"), value: "trace"},
+            {label: qsTr("Depth · requires maps"), value: "depth"}
         ]
         defaultValue: "contagion"
     }
 
     StyledText {
-        text: qsTr("Overlay style")
+        text: qsTr("Wallpaper picker")
         color: Theme.surfaceText
         font.bold: true
     }

@@ -7,10 +7,11 @@ import qs.Modules.Plugins
 import qs.Services
 import "." as WallFx
 import "PickerState.js" as Picker
+import "TransitionState.js" as Transition
 
 PluginComponent {
     id: root
-    readonly property string transitionMode: pluginData?.transition === "outline" ? "outline" : "contagion"
+    readonly property string transitionMode: Transition.resolveMode(pluginData?.transition ?? "contagion", true).id
     onTransitionModeChanged: WallFx.OutlineService.transitionMode = transitionMode
     Component.onCompleted: {
         WallFx.OutlineService.transitionMode = transitionMode;

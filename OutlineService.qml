@@ -122,11 +122,12 @@ Singleton {
     }
 
     function warnMissing() {
-        if (!active || !missing || transitionMode !== "outline" || announcedMissing)
+        const mode = Transition.resolveMode(transitionMode, true);
+        if (!active || !missing || (mode.maps !== "subject" && mode.maps !== "phase") || announcedMissing)
             return;
         announcedMissing = true;
         ToastService.showWarning(qsTr("HoshiWalFX: Outline is not installed"),
-                                 qsTr("Open the plugin settings and choose Set up Outline. Using Contagion for now."));
+                                 qsTr("Open the plugin settings and choose Set up Outline. A map-free transition will be used for now."));
     }
 
     onTransitionModeChanged: warnMissing()

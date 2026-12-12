@@ -19,9 +19,41 @@ function renderUrl(path, cropped, isVideo, poster, pending) {
     return imageUrl(poster, true) || (pending ? null : "");
 }
 
-function outlinePair(mode, cache, url) {
-    const pair = mode === "outline" ? cache[url] : null;
+const modes = {
+    contagion: {id: "contagion", maps: "order", fallback: null, minDuration: 0},
+    outline: {id: "outline", maps: "phase", fallback: "contagion", minDuration: 1700},
+    dissolve: {id: "dissolve", variant: 1, maps: "order", fallback: null, minDuration: 0},
+    push: {id: "push", variant: 2, maps: "none", fallback: null, minDuration: 0},
+    dither: {id: "dither", variant: 3, maps: "none", fallback: null, minDuration: 0},
+    scan: {id: "scan", variant: 4, maps: "none", fallback: null, minDuration: 0},
+    luma: {id: "luma", variant: 5, maps: "order", fallback: null, minDuration: 0},
+    hold: {id: "hold", variant: 6, maps: "subject", fallback: "dissolve", minDuration: 1500},
+    trace: {id: "trace", variant: 7, maps: "phase", fallback: "outline", minDuration: 2000},
+    depth: {id: "depth", variant: 8, maps: "subject", fallback: "hold", minDuration: 1500}
+};
+
+function resolveMode(id, hasMaps) {
+    let mode = Object.prototype.hasOwnProperty.call(modes, id) ? modes[id] : modes.contagion;
+    while (!hasMaps && (mode.maps === "subject" || mode.maps === "phase"))
+        mode = modes[mode.fallback];
+    return mode;
+}
+
+function parameters(url) {
+    let hash = 2166136261;
+    for (let i = 0; i < url.length; i++)
+        hash = Math.imul(hash ^ url.charCodeAt(i), 16777619) >>> 0;
+    return {slot: hash % 3, seed: (hash % 100000) / 1000};
+}
+
+function mapPair(mode, cache, url) {
+    const config = Object.prototype.hasOwnProperty.call(modes, mode) ? modes[mode] : null;
+    const pair = config && (config.maps === "subject" || config.maps === "phase") ? cache[url] : null;
     return pair && pair.field && pair.line ? pair : null;
+}
+
+function outlinePair(mode, cache, url) {
+    return mode === "outline" ? mapPair(mode, cache, url) : null;
 }
 
 function empty() {

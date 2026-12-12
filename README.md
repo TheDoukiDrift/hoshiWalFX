@@ -1,5 +1,7 @@
 # HoshiWalFX
 
+[![WARN-LLM GENERATED](https://img.shields.io/badge/WARN-LLM%20GENERATED-FF6347)](https://github.com/40ants/ai-badges)
+
 [Changelog](CHANGELOG.md)
 
 HoshiWalFX adds two wallpaper transitions from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots) to DMS. **Contagion** reveals pixelated patches with glowing edges. **Outline** draws the subject's silhouette, fills it in, then reveals the background. Both work with the native picker, IPC and the optional HoshiWalFX overlay. DMS renders the wallpaper at rest and manages the palette.

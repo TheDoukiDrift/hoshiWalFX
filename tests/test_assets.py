@@ -12,6 +12,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class AssetsTest(unittest.TestCase):
+    def test_multi_transition_shader_has_standard_texture_bindings(self):
+        source = ROOT / "shaders/transitions.frag"
+        self.assertTrue(source.is_file(), "missing multi-transition shader")
+        glsl = source.read_text()
+        self.assertEqual(
+            re.findall(r"binding = (\d+)\) uniform sampler2D (\w+)", glsl),
+            [("1", "oldTex"), ("2", "newTex"), ("3", "fieldTex"), ("4", "lineTex")],
+        )
+        self.assertTrue(source.with_suffix(".frag.qsb").is_file(), "missing baked shader")
+
     def test_shader_accepts_two_images_and_two_packed_maps(self):
         source = ROOT / "shaders/contagion.frag"
         self.assertTrue(source.is_file(), "missing Contagion fragment source")

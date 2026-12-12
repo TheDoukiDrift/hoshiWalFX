@@ -6,6 +6,7 @@ import Quickshell
 import qs.Common
 import qs.DCommon.Widgets
 import "PickerState.js" as Picker
+import "TransitionState.js" as Transition
 
 Item {
     id: hud
@@ -232,7 +233,7 @@ Item {
             Tool { icon: "shuffle"; title: qsTr("Shuffle · Ctrl+R"); enabled: hud.picker.files.length > 1; onClicked: hud.picker.surprise() }
             Tool {
                 icon: "animation"
-                title: qsTr("Preview %1 · Ctrl+P").arg(hud.picker.outlineReady && hud.picker.effectMode === "outline" ? "Outline" : "Contagion")
+                title: qsTr("Preview %1 · Ctrl+P").arg(Transition.resolveMode(hud.picker.effectMode, hud.picker.outlineReady).id)
                 enabled: hud.picker.canAudition
                 onClicked: hud.picker.previewEffect()
             }

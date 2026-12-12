@@ -24,6 +24,7 @@ Item {
     property real sparkSeed: 0
     property color transitionAccent: accent
     property var activeOutline: null
+    property var activeMode: Transition.resolveMode("contagion", false)
     readonly property Image frontImage: frameState.front === 0 ? imageA : imageB
     readonly property Image incomingImage: frameState.front === 0 ? imageB : imageA
     readonly property bool covering: frameState.phase === "loading" || frameState.phase === "running"
@@ -50,10 +51,12 @@ Item {
         deadline.stop();
         progress = 0;
         frameState = Transition.request(frameState, wallpaperUrl);
-        activeOutline = frameState.phase === "loading" ? Transition.outlinePair(transitionMode, outlineMaps, wallpaperUrl) : null;
+        activeOutline = frameState.phase === "loading" ? Transition.mapPair(transitionMode, outlineMaps, wallpaperUrl) : null;
+        activeMode = Transition.resolveMode(transitionMode, activeOutline !== null);
         if (frameState.phase === "loading") {
-            mapSlot = (mapSlot + 1 + Math.floor(Math.random() * 2)) % 3;
-            sparkSeed = Math.random() * 100;
+            const params = Transition.parameters(wallpaperUrl);
+            mapSlot = params.slot;
+            sparkSeed = params.seed;
             deadline.restart();
         }
         Qt.callLater(checkImages);
@@ -71,6 +74,7 @@ Item {
             deadline.stop();
             frameState = Transition.resolve(frameState, false, false);
             activeOutline = null;
+            activeMode = Transition.resolveMode(transitionMode, false);
             settled();
             return;
         }
@@ -81,13 +85,14 @@ Item {
         if (!boot && activeOutline && (mapFailed || (mapsReady && (fieldImage.implicitWidth !== lineImage.implicitWidth
                                                                    || fieldImage.implicitHeight !== lineImage.implicitHeight)))) {
             activeOutline = null;
+            activeMode = Transition.resolveMode(transitionMode, false);
             Qt.callLater(checkImages);
             return;
         }
         if (!boot && effectsAllowed && !mapsReady && !mapFailed)
             return;
         deadline.stop();
-        transitionAccent = activeOutline ? outlineInk : accent;
+        transitionAccent = activeMode.id === "outline" ? outlineInk : accent;
         frameState = Transition.resolve(frameState, true, effectsAllowed && mapsReady && frontImage.status === Image.Ready);
         if (frameState.phase === "running")
             animation.start();
@@ -127,7 +132,7 @@ Item {
         property: "progress"
         from: 0
         to: 1
-        duration: root.activeOutline ? Math.max(1700, root.duration) : root.duration
+        duration: Math.max(root.activeMode.minDuration, root.duration)
         onFinished: {
             root.frameState = Transition.finish(root.frameState);
             root.activeOutline = null;
@@ -175,7 +180,9 @@ Item {
     ShaderEffect {
         anchors.fill: parent
         visible: root.frameState.phase === "running"
-        fragmentShader: Qt.resolvedUrl(root.activeOutline ? "shaders/outline.frag.qsb" : "shaders/contagion.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(root.activeMode.id === "outline" ? "shaders/outline.frag.qsb"
+                                      : root.activeMode.id === "contagion" ? "shaders/contagion.frag.qsb"
+                                      : "shaders/transitions.frag.qsb")
         property var oldTex: root.frontImage
         property var newTex: root.incomingImage
         property var fieldTex: fieldImage
@@ -193,5 +200,6 @@ Item {
         property vector4d cropNew: root.crop(root.incomingImage)
         property color ember: root.transitionAccent
         property color ink: root.transitionAccent
+        property vector4d params: Qt.vector4d(root.activeMode.variant ?? 0, root.sparkSeed, 0, 0)
     }
 }

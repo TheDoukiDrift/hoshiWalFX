@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1240" viewBox="0 0 1680 1240">
+  <style>
+    text { font-family: "DejaVu Sans Mono", ui-monospace, monospace; fill: #ECEFF4; }
+    .h { font-size: 12px; letter-spacing: 1.6px; }
+    .t { font-size: 10px; letter-spacing: 1px; }
+    .s { font-size: 8px; fill: #A7B1C2; letter-spacing: .6px; }
+    .n { font-size: 7px; fill: #A7B1C2; }
+    .k { font-size: 7px; fill: #2E3440; }
+    .f { font-size: 8px; fill: #A7B1C2; }
+    .hair { stroke: #4C566A; stroke-width: 1; fill: none; }
+    .panel { fill: #262B36; stroke: #4C566A; stroke-width: 1; }
+    .paper { fill: #47423E; stroke: #4C566A; stroke-width: 1; }
+    .paperOn { fill: #D9D2C6; stroke: #4C566A; stroke-width: 1; }
+    .shot { stroke: #4C566A; stroke-width: 1; }
+  </style>
+
+  <rect width="1680" height="1240" fill="#2E3440"/>
+
+  <!-- header -->
+  <text x="48" y="70" style="font-size:26px;letter-spacing:3px">HOSHIWALFX / LAYOUT LANGUAGE</text>
+  <text x="48" y="94" class="s">07 LAYOUTS &#183; ONE PRINT &#183; ONE FRAME</text>
+  <text x="1632" y="70" class="t" text-anchor="end" fill="#A7B1C2">REV 0.1 / 2026-12-12</text>
+  <text x="1632" y="94" class="s" text-anchor="end">DECK IS THE REFERENCE</text>
+  <line x1="48" y1="110" x2="1632" y2="110" class="hair"/>
+
+  <!-- ===================== 06 DECK ===================== -->
+  <rect x="48" y="130" width="780" height="320" class="panel"/>
+  <text x="64" y="156" class="h">06 / DECK</text>
+  <text x="64" y="174" class="s">FAN OF PRINTS &#183; 7 CARDS &#183; JITTER &#177;0.4&#176; &#183; HARD 6x6 SHADOW</text>
+
+  <g transform="translate(294,287) rotate(-6.6)">
+    <rect x="-79" y="-48" width="170" height="108" fill="#000000" opacity="0.35"/>
+    <rect x="-85" y="-54" width="170" height="108" class="paper"/>
+    <rect x="-73" y="-43" width="146" height="72" fill="#5C6A7A" class="shot"/>
+    <text x="-73" y="42" class="n">120/131</text>
+    <text x="73" y="42" class="n" text-anchor="end">3840x2160</text>
+  </g>
+  <g transform="translate(582,287) rotate(6.6)">
+    <rect x="-79" y="-48" width="170" height="108" fill="#000000" opacity="0.35"/>
+    <rect x="-85" y="-54" width="170" height="108" class="paper"/>
+    <rect x="-73" y="-43" width="146" height="72" fill="#54606E" class="shot"/>
+    <text x="-73" y="42" class="n">131/131</text>
+    <text x="73" y="42" class="n" text-anchor="end">3840x2160</text>
+  </g>
+  <g transform="translate(342,295) rotate(-4.4)">
+    <rect x="-79" y="-48" width="170" height="108" fill="#000000" opacity="0.35"/>
+    <rect x="-85" y="-54" width="170" height="108" class="paper"/>
+    <rect x="-73" y="-43" width="146" height="72" fill="#6E5F55" class="shot"/>
+    <text x="-73" y="42" class="n">097/131</text>
+    <text x="73" y="42" class="n" text-anchor="end">3840x2160</text>
+  </g>
+  <g transform="translate(534,295) rotate(4.4)">
+    <rect x="-79" y="-48" width="170" height="108" fill="#000000" opacity="0.35"/>
+    <rect x="-85" y="-54" width="170" height="108" class="paper"/>
+    <rect x="-73" y="-43" width="146" height="72" fill="#6B5D52" class="shot"/>
+    <text x="-73" y="42" class="n">104/131</text>
+    <text x="73" y="42" class="n" text-anchor="end">3840x2160</text>
+  </g>
+  <g transform="translate(390,303) rotate(-2.2)">
+    <rect x="-79" y="-48" width="170" height="108" fill="#000000" opacity="0.35"/>
+    <rect x="-85" y="-54" width="170" height="108" class="paper"/>
+    <rect x="-73" y="-43" width="146" height="72" fill="#4F5B68" class="shot"/>
+    <text x="-73" y="42" class="n">084/131</text>
+    <text x="73" y="42" class="n" text-anchor="end">3840x2160</text>
+  </g>
+  <g transform="translate(486,303) rotate(2.2)">
+    <rect x="-79" y="-48" width="170" height="108" fill="#000000" opacity="0.35"/>
+    <rect x="-85" y="-54" width="170" height="108" class="paper"/>
+    <rect x="-73" y="-43" width="146" height="72" fill="#5A6675" class="shot"/>
+    <text x="-73" y="42" class="n">111/131</text>
+    <text x="73" y="42" class="n" text-anchor="end">3840x2160</text>
+  </g>
+  <g transform="translate(438,311) rotate(0)">
+    <rect x="-79" y="-48" width="170" height="108" fill="#000000" opacity="0.35"/>
+    <rect x="-85" y="-54" width="170" height="108" class="paperOn"/>
+    <rect x="-73" y="-43" width="146" height="72" fill="#7D8FA6" class="shot"/>
+    <text x="-73" y="42" class="k">sakura.jpg &#183; 084/131</text>
+    <text x="73" y="42" class="k" text-anchor="end">3840x2160</text>
+    <rect x="-85" y="51" width="170" height="2" fill="#8BBCCB"/>
+  </g>
+
+  <!-- ===================== 01 SLANT ===================== -->
+  <rect x="852" y="130" width="378" height="320" class="panel"/>
+  <text x="868" y="156" class="h">01 / SLANT</text>
+  <text x="868" y="174" class="s">FILM GATE &#183; SPROCKETS &#183; FRAME NUMBERS</text>
+  <rect x="868" y="188" width="346" height="18" fill="#1B1F27"/>
+  <rect x="868" y="416" width="346" height="18" fill="#1B1F27"/>
+  <defs>
+    <pattern id="perf" width="18" height="9" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="6" height="9" fill="#4C566A" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <rect x="940" y="192" width="274" height="9" fill="url(#perf)"/>
+  <rect x="940" y="421" width="274" height="9" fill="url(#perf)"/>
+  <text x="874" y="203" class="n" fill="#ECEFF4">A-014</text>
+  <g>
+    <polygon points="872.8,206 896.8,206 890.2,416 866.2,416" fill="#4E5A66"/>
+    <polygon points="896.8,206 924.8,206 918.2,416 890.2,416" fill="#55606E"/>
+    <polygon points="924.8,206 958.8,206 952.2,416 918.2,416" fill="#5C6A7A"/>
+    <polygon points="958.8,206 1002.8,206 996.2,416 952.2,416" fill="#6B7A8F"/>
+    <polygon points="1002.8,206 1090.8,206 1084.2,416 996.2,416" fill="#7D8FA6"/>
+    <polygon points="1090.8,206 1134.8,206 1128.2,416 1084.2,416" fill="#6B7A8F"/>
+    <polygon points="1134.8,206 1168.8,206 1162.2,416 1128.2,416" fill="#5C6A7A"/>
+    <polygon points="1168.8,206 1196.8,206 1190.2,416 1162.2,416" fill="#55606E"/>
+    <polygon points="1196.8,206 1220.8,206 1214.2,416 1190.2,416" fill="#4E5A66"/>
+    <line x1="1003" y1="208" x2="1091" y2="208" stroke="#8BBCCB" stroke-width="2"/>
+    <line x1="997" y1="414" x2="1085" y2="414" stroke="#8BBCCB" stroke-width="2"/>
+  </g>
+  <text x="1043" y="222" class="n" fill="#1B1F27" text-anchor="middle">084</text>
+
+  <!-- ===================== 02 GALLERY ===================== -->
+  <rect x="1254" y="130" width="378" height="320" class="panel"/>
+  <text x="1270" y="156" class="h">02 / GALLERY</text>
+  <text x="1270" y="174" class="s">CONTACT SHEET &#183; 1px GUTTERS &#183; ROW RULER</text>
+  <line x1="1290" y1="188" x2="1290" y2="433" class="hair"/>
+  <text x="1274" y="194" class="n">01</text>
+  <text x="1274" y="253" class="n" fill="#8BBCCB">02</text>
+  <text x="1274" y="328" class="n">03</text>
+  <text x="1274" y="381" class="n">04</text>
+  <rect x="1291" y="188" width="108" height="58" fill="#5C6A7A" class="shot"/>
+  <rect x="1400" y="188" width="140" height="58" fill="#6E5F55" class="shot"/>
+  <rect x="1541" y="188" width="74" height="58" fill="#4F5B68" class="shot"/>
+  <rect x="1291" y="247" width="96" height="74" fill="#55606E" class="shot"/>
+  <rect x="1388" y="247" width="130" height="74" fill="#7D8FA6" stroke="#8BBCCB" stroke-width="2"/>
+  <rect x="1519" y="247" width="96" height="74" fill="#5A6675" class="shot"/>
+  <rect x="1291" y="322" width="150" height="52" fill="#6B5D52" class="shot"/>
+  <rect x="1442" y="322" width="80" height="52" fill="#4E5A66" class="shot"/>
+  <rect x="1523" y="322" width="92" height="52" fill="#5C6A7A" class="shot"/>
+  <rect x="1291" y="375" width="82" height="58" fill="#4F5B68" class="shot"/>
+  <rect x="1374" y="375" width="120" height="58" fill="#6B7A8F" class="shot"/>
+  <rect x="1495" y="375" width="60" height="58" fill="#6E5F55" class="shot"/>
+  <rect x="1556" y="375" width="59" height="58" fill="#55606E" class="shot"/>
+  <rect x="1388" y="303" width="130" height="18" fill="#2E3440" opacity="0.9"/>
+  <text x="1394" y="316" class="n" fill="#ECEFF4">sakura.jpg</text>
+
+  <!-- ===================== 07 CINEMA ===================== -->
+  <rect x="48" y="474" width="512" height="320" class="panel"/>
+  <text x="64" y="500" class="h">07 / CINEMA</text>
+  <text x="64" y="518" class="s">SCREEN IN MONITOR ASPECT &#183; GATE MARKS &#183; FILMSTRIP</text>
+  <rect x="153" y="532" width="302" height="170" fill="#7D8FA6" class="shot"/>
+  <g stroke="#ECEFF4" stroke-width="1" opacity="0.6">
+    <path d="M153,544 v-12 h12" fill="none"/>
+    <path d="M443,532 h12 v12" fill="none"/>
+    <path d="M455,690 v12 h-12" fill="none"/>
+    <path d="M165,702 h-12 v-12" fill="none"/>
+  </g>
+  <text x="304" y="626" class="n" fill="#2E3440" opacity="0.6" text-anchor="middle">3840x2160</text>
+  <g>
+    <rect x="152" y="720" width="40" height="30" fill="#55606E"/>
+    <rect x="196" y="720" width="40" height="30" fill="#6B7A8F"/>
+    <rect x="240" y="720" width="40" height="30" fill="#4F5B68"/>
+    <rect x="284" y="720" width="40" height="30" fill="#7D8FA6" stroke="#8BBCCB" stroke-width="2"/>
+    <rect x="328" y="720" width="40" height="30" fill="#6E5F55"/>
+    <rect x="372" y="720" width="40" height="30" fill="#5A6675"/>
+    <rect x="416" y="720" width="40" height="30" fill="#4E5A66"/>
+    <text x="304" y="764" class="n" fill="#8BBCCB" text-anchor="middle">084</text>
+  </g>
+
+  <!-- ===================== 05 COVERFLOW ===================== -->
+  <rect x="584" y="474" width="512" height="320" class="panel"/>
+  <text x="600" y="500" class="h">05 / COVERFLOW</text>
+  <text x="600" y="518" class="s">STANDING PRINTS &#183; SHELF LINE &#183; REFLECTION 0.09</text>
+  <g transform="matrix(1,0,0,-0.5,0,1044)" opacity="0.09">
+    <polygon points="690,597 770,582 770,666 690,651" fill="#5C6A7A"/>
+    <rect x="770" y="582" width="140" height="84" fill="#7D8FA6"/>
+    <polygon points="910,582 990,597 990,651 910,666" fill="#5C6A7A"/>
+  </g>
+  <polygon points="690,597 770,582 770,666 690,651" fill="#5C6A7A" class="shot"/>
+  <polygon points="696,602 768,589 768,659 696,648" fill="#5C6A7A"/>
+  <rect x="770" y="582" width="140" height="84" fill="#7D8FA6" class="shot"/>
+  <rect x="778" y="590" width="124" height="68" fill="#7D8FA6" stroke="#8BBCCB" stroke-width="2"/>
+  <polygon points="910,582 990,597 990,651 910,666" fill="#5C6A7A" class="shot"/>
+  <polygon points="912,589 984,602 984,648 912,659" fill="#5C6A7A"/>
+  <line x1="620" y1="696" x2="1060" y2="696" stroke="#8BBCCB" stroke-width="1"/>
+  <text x="600" y="764" class="n">REFLECTION FADES BY GRADIENT &#183; NO BLUR</text>
+
+  <!-- ===================== 04 VINYL ===================== -->
+  <rect x="1120" y="474" width="512" height="320" class="panel"/>
+  <text x="1136" y="500" class="h">04 / VINYL</text>
+  <text x="1136" y="518" class="s">SLEEVE + DISC &#183; PULLED OUT 0.62 &#183; ONE TURN ON FOCUS</text>
+  <rect x="1370" y="600" width="96" height="96" class="paper"/>
+  <rect x="1378" y="608" width="80" height="80" fill="#4F5B68"/>
+  <text x="1382" y="686" class="n">111/131</text>
+  <circle cx="1384" cy="638" r="54" fill="#181B21" stroke="#383C42"/>
+  <circle cx="1384" cy="638" r="35" fill="#22262D"/>
+  <circle cx="1384" cy="638" r="34" fill="#7D8FA6"/>
+  <circle cx="1384" cy="638" r="4" fill="#181B21"/>
+  <rect x="1170" y="600" width="96" height="96" class="paper"/>
+  <rect x="1178" y="608" width="80" height="80" fill="#6E5F55"/>
+  <text x="1182" y="686" class="n">097/131</text>
+  <rect x="1270" y="582" width="96" height="114" class="paperOn"/>
+  <rect x="1278" y="590" width="80" height="84" fill="#7D8FA6"/>
+  <text x="1282" y="686" class="k">sakura</text>
+  <rect x="1270" y="690" width="96" height="2" fill="#8BBCCB"/>
+  <line x1="1150" y1="708" x2="1600" y2="708" class="hair"/>
+  <text x="1136" y="764" class="n">SPINE LABEL A/B &#183; ACTIVE LIFTS 24px</text>
+
+  <!-- ===================== 03 HONEYCOMB ===================== -->
+  <rect x="48" y="818" width="512" height="320" class="panel"/>
+  <text x="64" y="844" class="h">03 / HONEYCOMB</text>
+  <text x="64" y="862" class="s">WALL OF CELLS &#183; LIFT, NOT SCALE &#183; NUMBERED TAB</text>
+  <g class="shot">
+    <polygon points="118,877 157,898.5 157,941.5 118,963 79,941.5 79,898.5" fill="#4F5B68"/>
+    <polygon points="202,877 241,898.5 241,941.5 202,963 163,941.5 163,898.5" fill="#55606E"/>
+    <polygon points="286,877 325,898.5 325,941.5 286,963 247,941.5 247,898.5" fill="#5C6A7A"/>
+    <polygon points="370,877 409,898.5 409,941.5 370,963 331,941.5 331,898.5" fill="#6B7A8F"/>
+    <polygon points="454,877 493,898.5 493,941.5 454,963 415,941.5 415,898.5" fill="#4E5A66"/>
+    <polygon points="76,951 115,972.5 115,1015.5 76,1037 37,1015.5 37,972.5" fill="#55606E"/>
+    <polygon points="160,951 199,972.5 199,1015.5 160,1037 121,1015.5 121,972.5" fill="#6B7A8F"/>
+    <polygon points="328,951 367,972.5 367,1015.5 328,1037 289,1015.5 289,972.5" fill="#5A6675"/>
+    <polygon points="412,951 451,972.5 451,1015.5 412,1037 373,1015.5 373,972.5" fill="#4F5B68"/>
+    <polygon points="118,1025 157,1046.5 157,1089.5 118,1111 79,1089.5 79,1046.5" fill="#4E5A66"/>
+    <polygon points="202,1025 241,1046.5 241,1089.5 202,1111 163,1089.5 163,1046.5" fill="#5C6A7A"/>
+    <polygon points="286,1025 325,1046.5 325,1089.5 286,1111 247,1089.5 247,1046.5" fill="#55606E"/>
+    <polygon points="370,1025 409,1046.5 409,1089.5 370,1111 331,1089.5 331,1046.5" fill="#6B7A8F"/>
+  </g>
+  <polygon points="246,951 285,972.5 285,1015.5 246,1037 207,1015.5 207,972.5" fill="#000000" opacity="0.4"/>
+  <polygon points="240,945 279,966.5 279,1009.5 240,1031 201,1009.5 201,966.5" fill="#7D8FA6" stroke="#D9D2C6" stroke-width="1"/>
+  <rect x="232" y="1020" width="16" height="22" fill="#D9D2C6"/>
+  <text x="240" y="1035" class="k" text-anchor="middle">84</text>
+
+  <!-- ===================== OUTLINE v2 ===================== -->
+  <rect x="584" y="818" width="1048" height="320" class="panel"/>
+  <text x="600" y="844" class="h">OUTLINE v2 / TIMELINE</text>
+  <text x="600" y="862" class="s">MATTE UNDER THE SILHOUETTE &#183; INK STROKE WITH TAPER AND PEN HEAD &#183; 16-BIT PHASE</text>
+
+  <g transform="translate(628,896)">
+    <rect width="150" height="84" fill="#3B4252"/>
+    <path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z" fill="#3A4150"/>
+  </g>
+  <text x="628" y="1000" class="f">t = 0.12</text>
+  <text x="628" y="1014" class="n">MAT APPEARS</text>
+
+  <g transform="translate(790,896)">
+    <rect width="150" height="84" fill="#3B4252"/>
+    <path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z" fill="#1B1F27"/>
+    <path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z" fill="none" stroke="#ECEFF4" stroke-width="2" pathLength="100" stroke-dasharray="55 100"/>
+    <circle cx="75" cy="29" r="3" fill="#ECEFF4"/>
+  </g>
+  <text x="790" y="1000" class="f">t = 0.22</text>
+  <text x="790" y="1014" class="n">PEN DRAWS</text>
+
+  <g transform="translate(952,896)">
+    <rect width="150" height="84" fill="#3B4252"/>
+    <defs><clipPath id="bust3"><path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z"/></clipPath></defs>
+    <path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z" fill="#1B1F27"/>
+    <g clip-path="url(#bust3)"><rect x="40" y="55" width="80" height="30" fill="#7D8FA6"/></g>
+    <path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z" fill="none" stroke="#ECEFF4" stroke-width="2"/>
+    <circle cx="94" cy="78" r="3" fill="#ECEFF4"/>
+  </g>
+  <text x="952" y="1000" class="f">t = 0.38</text>
+  <text x="952" y="1014" class="n">FILL FROM BOTTOM</text>
+
+  <g transform="translate(1114,896)">
+    <rect width="150" height="84" fill="#3B4252"/>
+    <path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z" fill="#7D8FA6"/>
+    <path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z" fill="none" stroke="#ECEFF4" stroke-width="2" opacity="0.35"/>
+    <rect x="118" y="60" width="32" height="24" fill="#7D8FA6"/>
+  </g>
+  <text x="1114" y="1000" class="f">t = 0.58</text>
+  <text x="1114" y="1014" class="n">STROKE FADES</text>
+
+  <g transform="translate(1276,896)">
+    <rect width="150" height="84" fill="#55606E"/>
+    <rect x="0" y="0" width="34" height="26" fill="#3B4252"/>
+    <path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z" fill="#7D8FA6"/>
+  </g>
+  <text x="1276" y="1000" class="f">t = 0.78</text>
+  <text x="1276" y="1014" class="n">BACKGROUND WIPE</text>
+
+  <g transform="translate(1438,896)">
+    <rect width="150" height="84" fill="#7D8FA6"/>
+    <path d="M 56,78 L 58,50 L 66,40 L 66,38 A 9,9 0 0 1 84,38 L 84,40 L 92,50 L 94,78 Z" fill="#8FA3BA"/>
+    <rect x="0.5" y="0.5" width="149" height="83" fill="none" stroke="#8BBCCB" stroke-width="1"/>
+  </g>
+  <text x="1438" y="1000" class="f">t = 1.00</text>
+  <text x="1438" y="1014" class="n">SETTLE 1.012 &#8594; 1.0</text>
+
+  <text x="600" y="1064" class="n">INK: WIDTH = max(1.2px, sh * 0.00075) &#183; TAPER smoothstep(draw - 0.05, draw, phase) &#183; GRAIN 0.82 + 0.18 * hash(uv)</text>
+  <text x="600" y="1082" class="n">MAPS v2: PHASE = field.R &lt;&lt; 8 | line.R (16 BIT) &#183; SUBJECT = field.G / field.B &#183; SURFACE = line.GB</text>
+
+  <!-- footer -->
+  <line x1="48" y1="1156" x2="1632" y2="1156" class="hair"/>
+  <g>
+    <rect x="48" y="1176" width="44" height="18" fill="#2E3440" stroke="#4C566A"/>
+    <text x="48" y="1212" class="n">bg 2E3440</text>
+    <rect x="100" y="1176" width="44" height="18" fill="#3B4252" stroke="#4C566A"/>
+    <text x="100" y="1212" class="n">surface</text>
+    <rect x="152" y="1176" width="44" height="18" fill="#47423E" stroke="#4C566A"/>
+    <text x="152" y="1212" class="n">stone</text>
+    <rect x="204" y="1176" width="44" height="18" fill="#D9D2C6" stroke="#4C566A"/>
+    <text x="204" y="1212" class="n">paper</text>
+    <rect x="256" y="1176" width="44" height="18" fill="#ECEFF4" stroke="#4C566A"/>
+    <text x="256" y="1212" class="n">ink</text>
+    <rect x="308" y="1176" width="44" height="18" fill="#A7B1C2" stroke="#4C566A"/>
+    <text x="308" y="1212" class="n">dim</text>
+    <rect x="360" y="1176" width="44" height="18" fill="#4C566A"/>
+    <text x="360" y="1212" class="n">hairline</text>
+    <rect x="412" y="1176" width="44" height="18" fill="#8BBCCB"/>
+    <text x="412" y="1212" class="n">accent</text>
+  </g>
+  <text x="1632" y="1188" class="s" text-anchor="end">PRINT = 1px HAIRLINE + 10px FIELD + 18px CAPTION</text>
+  <text x="1632" y="1204" class="s" text-anchor="end">DEPTH BY TONE AND OVERLAP &#183; SHADOWS ONLY IN DECK / VINYL</text>
+</svg>

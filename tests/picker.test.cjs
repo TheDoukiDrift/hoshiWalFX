@@ -46,3 +46,10 @@ test("a movement beyond the threshold counts as a drag, a wobble does not", () =
     assert.equal(picker.isDrag(0, 8), false);
     assert.equal(picker.isDrag(6, 6), true);
 });
+
+test("print rotation jitter is stable and bounded for each path", () => {
+    const first = picker.printJitter("/photos/sakura.jpg");
+    assert.equal(first, picker.printJitter("/photos/sakura.jpg"));
+    assert.ok(first >= -0.4 && first <= 0.4);
+    assert.notEqual(first, picker.printJitter("/photos/forest.jpg"));
+});

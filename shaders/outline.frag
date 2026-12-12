@@ -48,33 +48,43 @@ void main() {
         return;
     }
 
-    float subjectZoom = 1.0 + 0.03 * (1.0 - ease(t));
-    float backgroundZoom = 1.0 + 0.015 * (1.0 - ease(t));
-    float signedMap = texture(fieldTex, newUv(uv, subjectZoom)).b * 2.0 - 1.0;
+    float subjectZoom = 1.0 + 0.012 * (1.0 - ease((t - 0.95) / 0.05));
+    float backgroundZoom = subjectZoom;
+    vec4 field = texture(fieldTex, newUv(uv, subjectZoom));
+    float signedMap = field.b * 2.0 - 1.0;
     float distancePx = signedMap * 16.0 * sw * subjectZoom / (fw * cropNew.z);
-    float pixel = max(fwidth(distancePx), 1e-3);
-    float inside = clamp(0.5 - distancePx / pixel, 0.0, 1.0);
+    float pixel = max(fwidth(distancePx), 0.75 * sw / (fw * cropNew.z));
+    float inside = 1.0 - smoothstep(-pixel, pixel, distancePx);
 
-    float back = ease(t / 0.18);
+    float back = ease(t / 0.08);
     vec4 stage = old;
     stage.rgb = mix(old.rgb, vec3(dot(old.rgb, vec3(0.299, 0.587, 0.114))), 0.25 * back)
               * (1.0 - 0.2 * back);
+    float luminance = dot(old.rgb, vec3(0.299, 0.587, 0.114));
+    vec4 matte = vec4(mix(vec3(luminance), ink.rgb, 0.12) * 0.35, old.a);
     vec2 grid = vec2(sw, sh) / 4.0;
     vec2 cell = (floor(uv * grid) + 0.5) / grid;
-    float innerP = ease((t - 0.32) / 0.32) * 1.02 - 0.01;
-    float outerP = ease((t - 0.45) / 0.50) * 1.02 - 0.01;
-    vec4 subject = texture(fieldTex, newUv(cell, subjectZoom)).g <= innerP
-        ? texture(newTex, newUv(uv, subjectZoom)) : stage;
+    float innerP = ease((t - 0.28) / 0.34) * 1.08 - 0.04;
+    float outerP = ease((t - 0.55) / 0.40) * 1.02 - 0.01;
+    float fill = 1.0 - smoothstep(innerP - 0.02, innerP + 0.02, field.g + 0.05 * (1.0 - uv.y));
+    vec4 subjectBase = mix(stage, matte, ease((t - 0.08) / 0.12));
+    vec4 subject = mix(subjectBase, texture(newTex, newUv(uv, subjectZoom)), fill);
     vec4 background = surface(newUv(cell, backgroundZoom)) <= outerP
         ? texture(newTex, newUv(uv, backgroundZoom)) : stage;
     vec4 color = mix(background, subject, inside);
 
-    float draw = ease((t - 0.02) / 0.33);
+    float draw = ease((t - 0.14) / 0.20);
     float contour = texture(lineTex, newUv(uv, subjectZoom)).r;
-    float fade = 1.0 - ease((t - 0.45) / 0.25);
+    float fade = 1.0 - ease((t - 0.55) / 0.17);
     if (contour > 0.0 && contour <= draw && fade > 0.0) {
-        float coverage = clamp(0.5 - (abs(distancePx) - 0.75) / pixel, 0.0, 1.0);
-        color.rgb = mix(color.rgb, ink.rgb * color.a, coverage * 0.75 * fade);
+        float head = abs(contour - draw);
+        float taper = 1.0 - 0.6 * smoothstep(draw - 0.05, draw, contour);
+        float width = max(1.2, sh * 0.00075) * taper;
+        float grain = 0.82 + 0.18 * fract(sin(dot(floor(uv * vec2(sw, sh) / 1.5), vec2(12.9898, 78.233))) * 43758.5453);
+        float coverage = (1.0 - smoothstep(width * 0.5 - pixel, width * 0.5 + pixel, abs(distancePx))) * grain;
+        float pen = exp(-head / 0.015);
+        coverage = clamp(coverage * (1.0 + 1.6 * pen), 0.0, 1.0);
+        color.rgb = mix(color.rgb, ink.rgb * color.a, coverage * 0.85 * fade);
     }
     fragColor = color * qt_Opacity;
 }
