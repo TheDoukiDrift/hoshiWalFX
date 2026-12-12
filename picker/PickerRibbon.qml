@@ -22,6 +22,8 @@ Item {
     readonly property real expanded: cardHeight * (vinyl ? 1 : cover ? 1.28 : 16/9)
     readonly property real narrow: (width - expanded) / Math.max(1, limit - 1)
     readonly property real pitch: cinema ? expanded + 1 : vinyl ? expanded * 0.54 : expanded * 0.34
+    readonly property int gateHeight: slant ? 26 : 0
+    readonly property real sprocketOffset: (((position % 1) + 1) % 1) * 18
     property bool dragging: false
     property int dragSteps: 0
     property int destination: 0
@@ -79,6 +81,18 @@ Item {
         height: film.cardHeight
         y: film.cinema ? parent.height - height : (parent.height - height)/2
         clip: film.cinema
+        Rectangle {
+            objectName: "film-band"
+            visible: film.slant
+            z: 0
+            x: 0
+            y: -film.gateHeight
+            width: film.width
+            height: film.cardHeight + 2 * film.gateHeight
+            color: "#15171c"
+            border.width: 1
+            border.color: Archive.hairline
+        }
         Repeater {
             model: film.count
             Item {
@@ -102,7 +116,8 @@ Item {
                 y: film.deck ? -depth * height * 0.07 : film.vinyl ? Math.min(1, depth) * height * 0.09 - 24 : 0
                 z: 10 - depth
                 scale: film.cinema || film.slant ? 1 : 1 - Math.min(depth, 4) * (film.vinyl ? 0.111 : 0.064)
-                opacity: film.slant ? Math.max(0.43, 1 - 0.57 * depth / 7.5)
+                opacity: film.vinyl ? 1
+                    : film.slant ? Math.max(0.43, 1 - 0.57 * depth / 7.5)
                     : Math.max(0, 1 - depth * (film.deck ? 0.19 : 0.17))
                 rotation: film.deck ? slot * 3.4 + Picker.printJitter(film.picker.files[fileIndex] ?? "") : 0
                 transform: Rotation {
@@ -116,7 +131,7 @@ Item {
                     mode: film.style
                     selected: card.chosen
                     motion: film.picker.motion
-                    slantWidth: film.slant ? film.expanded : 0
+                    slantWidth: 0
                     caption: film.picker.nameOf(film.picker.files[card.fileIndex] ?? "")
                     indexLabel: String(card.fileIndex + 1).padStart(3, "0") + "/" + String(film.picker.files.length).padStart(3, "0")
                     imageUrl: film.picker.poster(film.picker.files[card.fileIndex])
@@ -155,29 +170,32 @@ Item {
                 required property int index
                 z: 20
                 width: parent.width
-                height: 22
+                height: film.gateHeight
                 y: index === 0 ? -height : film.cardHeight
-                color: "#1B1F27"
-                border.color: Archive.hairline
+                color: "transparent"
+                clip: true
                 Repeater {
-                    model: Math.ceil(film.width / 18)
+                    model: Math.ceil(film.width / 18) + 1
                     Rectangle {
                         required property int index
-                        x: index * 18 + 5
-                        visible: Math.abs(x + width / 2 - film.width / 2) > 34
+                        x: index * 18 + 6 - film.sprocketOffset
                         anchors.verticalCenter: gate.verticalCenter
-                        width: 6
-                        height: 9
-                        color: "#38ECEFF4"
+                        width: 7
+                        height: 11
+                        radius: 2
+                        color: "#39404a"
                     }
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "A-" + String(film.focusIndex + 1).padStart(3, "0")
-                    color: Theme.primary
+                    text: index === 0 ? "▸ A-" + String(film.focusIndex + 1).padStart(3, "0")
+                        : "HOSHI FILM · 400TX"
+                    color: index === 0 ? Theme.primary : Archive.dim
                     font.family: Archive.mono
-                    font.pixelSize: 10
+                    font.pixelSize: 9
+                    style: Text.Outline
+                    styleColor: "#15171c"
                 }
             }
         }

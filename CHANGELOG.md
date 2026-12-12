@@ -2,7 +2,8 @@
 
 ## 0.9.1 — unreleased
 
-- Reworked Vinyl as a sleeve with a cut top-right corner; the record peeks through it, slides slightly further and spins slowly when selected. The filename is printed on the record and in the sleeve corner.
+- Reworked Vinyl as an aged sleeve with a cut top-right corner and a crooked stamp preview; only the selected record peeks through the cut, spins slowly, and carries the filename along its arc.
+- Reworked Slant as a scrolling photo film strip with a continuous band, sprocket holes that move with the film, and frame numbers.
 - Avoid loading full-resolution Coverflow reflections in other layouts and size visible reflections to their display.
 - Keep the cached poster visible while browsing quickly; start muted video playback after the selection settles.
 
