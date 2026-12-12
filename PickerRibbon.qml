@@ -151,6 +151,7 @@ Item {
         Repeater {
             model: film.slant ? 2 : 0
             Rectangle {
+                id: gate
                 required property int index
                 z: 20
                 width: parent.width
@@ -164,7 +165,7 @@ Item {
                         required property int index
                         x: index * 18 + 5
                         visible: Math.abs(x + width / 2 - film.width / 2) > 34
-                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenter: gate.verticalCenter
                         width: 6
                         height: 9
                         color: "#38ECEFF4"
