@@ -259,11 +259,26 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subjec
                 time.sleep(.3)
                 sample()
                 shutil.copy(work / "frame.png", work / "filters.png")
+                with Image.open(work / "filters.png") as img:
+                    popup_color = np.array(img.convert("RGB").getpixel((int(bar_right - 270), int(bar_top - 190))))
+
+                def filter_popup_visible():
+                    sample()
+                    with Image.open(work / "frame.png") as img:
+                        color = np.array(img.convert("RGB").getpixel((int(bar_right - 270), int(bar_top - 190))))
+                        return np.max(np.abs(color.astype(int) - popup_color.astype(int))) < 5
+
                 filter_y = bar_top - 8 - 204 + 8 + 18
                 point(display, px(bar_right - 180), py(filter_y), click=True)
                 wait_for(lambda: sample(True)[RED] < .005, ui)
+                if light:
+                    with Image.open(work / "frame.png") as img:
+                        center = img.convert("RGB").crop((w // 2 - 100, h // 2 - 12, w // 2 + 100, h // 2 + 12))
+                        assert np.asarray(center).mean() > 100, "empty state has no contrasting light surface"
                 point(display, px(100), py(150), click=True)
+                wait_for(lambda: not filter_popup_visible(), ui)
                 point(display, px(bar_right - 302), py(bar_top + 24), click=True)
+                wait_for(filter_popup_visible, ui)
                 point(display, px(bar_right - 180), py(filter_y), click=True)
                 wait_for(lambda: sample(True)[RED] > .005, ui)
                 point(display, px(100), py(150), click=True)

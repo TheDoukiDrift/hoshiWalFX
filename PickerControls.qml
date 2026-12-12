@@ -279,7 +279,7 @@ Item {
                     }
                     StyledText {
                         width: parent.width
-                        visible: hud.width >= 700
+                        visible: hud.width >= 700 && !hud.picker.query
                         fontToken: "mono"
                         font.pixelSize: 10
                         color: Style.surfaceVariantText
@@ -473,11 +473,25 @@ Item {
             }
         }
     }
-    StyledText {
+    Rectangle {
         visible: !hud.picker.selected && !hud.picker.query
         anchors.centerIn: parent
-        text: !hud.picker.library.enabled ? qsTr("Configure wallpaper folders in DMS")
-            : !hud.picker.library.loaded ? qsTr("Loading…") : qsTr("No matches · Ctrl+F for filters")
-        color: Style.surfaceText
+        width: Math.min(hud.width - 24, emptyLabel.implicitWidth + 32)
+        height: 40
+        radius: Style.cornerRadiusM
+        color: Style.floatingSurface
+        border.width: Style.outlineWidth
+        border.color: Style.outlineVariant
+        StyledText {
+            id: emptyLabel
+            anchors.fill: parent
+            anchors.margins: 8
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.NoWrap
+            elide: Text.ElideRight
+            text: !hud.picker.library.enabled ? qsTr("Configure wallpaper folders in DMS")
+                : !hud.picker.library.loaded ? qsTr("Loading…") : qsTr("No matches · Ctrl+F for filters")
+            color: Style.surfaceText
+        }
     }
 }
