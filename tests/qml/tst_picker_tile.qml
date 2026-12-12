@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "." as WallFx
+import "picker" as WallFx
 
 TestCase {
     name: "PickerTilePreview"
@@ -11,7 +11,7 @@ TestCase {
     WallFx.PickerTile {
         id: tile
         width: 240
-        height: 135
+        height: 240
         mode: "deck"
         selected: false
         imageUrl: Qt.resolvedUrl("asset.png")
@@ -26,14 +26,21 @@ TestCase {
         compare(reflection.source.toString(), "");
     }
 
-    function test_vinyl_label_does_not_decode_full_resolution() {
+    function test_vinyl_sleeve_reveals_a_spinning_record() {
         tile.mode = "vinyl";
+        tile.selected = false;
+        tile.motion = 0;
+        tile.caption = "sakura.jpg";
+        const record = findChild(tile, "vinyl-record");
+        verify(record.width > tile.width * 0.75, "vinyl needs a record");
+        verify(record.x + record.width > tile.width, "record should peek past the right edge");
+        verify(record.y < 0, "record should peek above the sleeve");
+        const restX = record.x;
         tile.selected = true;
-        const label = tile.children[0].children[2].item.children[1];
-        tryCompare(label, "status", Image.Ready);
-        verify(label.sourceSize.width <= Math.ceil(label.width * 1.5),
-               "vinyl label decoded an unnecessarily large image");
-        verify(label.sourceSize.height <= Math.ceil(label.height * 1.5),
-               "vinyl label decoded an unnecessarily large image");
+        tryVerify(() => record.x > restX, 500, "selected record should slide further out");
+        compare(findChild(tile, "vinyl-name").text, "sakura.jpg");
+        compare(findChild(tile, "vinyl-caption").text, "sakura.jpg");
+        tile.motion = 230;
+        tryVerify(() => findChild(tile, "vinyl-spin").running, 500, "selected record should spin");
     }
 }

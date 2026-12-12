@@ -78,7 +78,7 @@ The picker uses one compact bottom bar — no top bar or side rail — with the 
 | Slant | Main | Angled film-strip selection |
 | Cinema | Main | Full-frame preview with filmstrip thumbnails |
 | Coverflow | Experimental | Rotated centre cover with side covers |
-| Vinyl | Experimental | Record sleeve and disc presentation |
+| Vinyl | Experimental | Sleeve with a cut top-right corner; the record peeks through and spins when selected |
 
 `Tab` cycles only the main layouts: **Deck → Gallery → Slant → Cinema**. Choose Coverflow or Vinyl from the layout menu in the bottom bar or from plugin settings. Background dimming, thumbnail scale, animation speed and muted video autoplay are available in **DMS Settings → Plugins → HoshiWalFX → Wallpaper picker**; animation speed `0` disables picker motion.
 

@@ -2,6 +2,7 @@
 
 ## 0.9.1 — unreleased
 
+- Reworked Vinyl as a sleeve with a cut top-right corner; the record peeks through it, slides slightly further and spins slowly when selected. The filename is printed on the record and in the sleeve corner.
 - Avoid loading full-resolution Coverflow reflections in other layouts and size visible reflections to their display.
 - Keep the cached poster visible while browsing quickly; start muted video playback after the selection settles.
 

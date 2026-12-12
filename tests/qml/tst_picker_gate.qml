@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "." as WallFx
+import "picker" as WallFx
 
 TestCase {
     name: "PickerVideoGate"

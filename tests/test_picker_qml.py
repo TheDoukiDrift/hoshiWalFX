@@ -14,11 +14,11 @@ class PickerQmlTest(unittest.TestCase):
     def test_preview_loading(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
-            for name in ("PickerTile.qml", "PickerState.js", "PickerTheme.js"):
-                shutil.copy(ROOT / "picker" / name, work)
-            gate = ROOT / "picker/PickerVideoGate.qml"
-            if gate.exists():
-                shutil.copy(gate, work)
+            (work / "picker").mkdir()
+            (work / "assets").mkdir()
+            for name in ("PickerTile.qml", "PickerState.js", "PickerTheme.js", "PickerVideoGate.qml"):
+                shutil.copy(ROOT / "picker" / name, work / "picker")
+            shutil.copy(ROOT / "assets/vinyl-mask.png", work / "assets")
             for test in (ROOT / "tests/qml").glob("tst_*.qml"):
                 shutil.copy(test, work)
             shutil.copy(ROOT / "assets/field-0.png", work / "asset.png")
