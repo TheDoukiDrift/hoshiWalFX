@@ -2,95 +2,208 @@
 
 [![WARN-LLM GENERATED](https://img.shields.io/badge/WARN-LLM%20GENERATED-FF6347)](https://github.com/40ants/ai-badges)
 
-[Changelog](CHANGELOG.md)
+Wallpaper transitions and a photo-archive picker for DMS, including **Contagion** and silhouette-based **Outline** transitions adapted from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots). Transitions work through the native DMS picker, IPC and the HoshiWalFX overlay; DMS still renders the wallpaper at rest and manages the palette.
 
-HoshiWalFX adds wallpaper transitions to DMS, including **Contagion** and silhouette-based **Outline**, adapted from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots). It also includes a photo-archive wallpaper picker. Transitions work with the native picker, IPC and the HoshiWalFX overlay. DMS renders the wallpaper at rest and manages the palette.
+<p align="center">
+  <img src="docs/registry/contagion.png" width="49%" alt="Contagion captured mid-transition in nested Niri">
+  <img src="docs/registry/outline.png" width="49%" alt="Outline captured while drawing a test silhouette">
+</p>
 
-![Contagion captured mid-transition in nested Niri](docs/registry/contagion.png)
+**[Changelog](CHANGELOG.md)** · **License:** [GPL-3.0](LICENSE) · **Attribution:** [NOTICE](NOTICE)
 
-[Outline captured while drawing a test silhouette](docs/registry/outline.png).
+## Contents
 
-## Try it locally
+- [Highlights](#highlights)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Wallpaper picker](#wallpaper-picker)
+- [Transitions](#transitions)
+- [Outline setup](#outline-setup)
+- [Notes and limitations](#notes-and-limitations)
+- [Development](#development)
 
-Tested with DMS `2.2-beta` (`6f43a54`) and Niri `26.04`. Other DMS builds and compositors are not yet verified. Contagion has no extra runtime dependencies.
+## Highlights
 
-Copy this checkout or symlink it into `${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins/hoshiWalFX`. Then enable **HoshiWalFX** in DMS Settings → Plugins, or run:
+- **Ten transitions** — Contagion, Dissolve, Push, Dither, Scan, Luma, Outline, Hold, Trace and Depth; six work without silhouette maps.
+- **Photo-archive picker** — Deck, Gallery, Slant and Cinema layouts, plus experimental Coverflow and Vinyl layouts.
+- **Fast browsing** — type-to-search, filters, favorites, recent history, shuffle, drag/keyboard navigation and per-monitor targeting.
+- **Video-aware previews** — DMS poster frames are cached on disk; muted playback starts after the selection settles, while image tiles use Qt's in-memory cache.
+- **Local Outline maps** — optional BiRefNet silhouette maps are generated and stored locally; no images leave the device.
 
-```sh
-dms ipc call plugins enable hoshiWalFX
-```
+## Requirements
 
-Keep the native wallpaper enabled and use **Fill**. Change a static wallpaper through the usual DMS picker or `dms ipc call wallpaper set /absolute/path/to/image.jpg`. No Niri rule is required by the plugin. In Overview and on the lock screen, DMS draws the wallpaper without the effect.
+| Component | Tested version |
+|---|---|
+| DMS | `2.2-beta` (`6f43a54`) |
+| Niri | `26.04` |
 
-The effect is skipped on first load, on unsupported sources such as solid colors, and in other fill modes. For video wallpapers, the transition uses the native DMS poster; DMS still runs the player. A playing frame can look different from its poster. If DMS cannot extract a poster, the plugin leaves that change to DMS. A desktop widget on the same layer may be covered while the effect is visible. The plugin does not add a transition to the built-in DMS menu.
+Other DMS builds and compositors are not yet verified. Contagion has no extra runtime dependencies. Keep the native DMS wallpaper enabled and use the **Fill** mode.
 
-## Open the wallpaper library
+## Installation
 
-Configure wallpaper folders in DMS. Bind `dms ipc call hoshiWalFX toggle` to a shortcut, for example in Niri:
+1. Copy this checkout, or symlink it, into the DMS plugins directory:
+
+   ```sh
+   ${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins/hoshiWalFX
+   ```
+
+2. Enable **HoshiWalFX** in **DMS Settings → Plugins**, or run:
+
+   ```sh
+   dms ipc call plugins enable hoshiWalFX
+   ```
+
+3. Change a wallpaper through the usual DMS picker or IPC:
+
+   ```sh
+   dms ipc call wallpaper set /absolute/path/to/image.jpg
+   ```
+
+No Niri rule is required by the plugin.
+
+## Wallpaper picker
+
+Configure wallpaper folders in DMS, then bind the toggle command to a shortcut. For example, in Niri:
 
 ```kdl
 Mod+R repeat=false { spawn "dms" "ipc" "call" "hoshiWalFX" "toggle"; }
 ```
 
-The compact bottom bar contains the filename, favorite, layout menu, preview and Apply actions; there is no top bar or side rail. The layout menu offers Deck, Gallery, Slant and Cinema, plus the experimental Coverflow and Vinyl layouts. New installations start with Deck; the overlay remembers an existing view. The removed Honeycomb layout falls back to Deck. In **DMS Settings → Plugins → HoshiWalFX → Wallpaper picker**, adjust background dimming, thumbnail scale, animation speed (zero for still layouts) and muted video autoplay.
+The picker uses one compact bottom bar — no top bar or side rail — with the filename, favorite action, layout menu, transition preview, fullscreen preview and **Apply**. New installations start in Deck; the overlay remembers the existing view. The removed Honeycomb layout falls back to Deck.
+
+| Layout | Type | Notes |
+|---|---|---|
+| Deck | Main | Stacked photo prints; the default layout |
+| Gallery | Main | Contact-sheet grid with a caption on the selected print |
+| Slant | Main | Angled film-strip selection |
+| Cinema | Main | Full-frame preview with filmstrip thumbnails |
+| Coverflow | Experimental | Rotated centre cover with side covers |
+| Vinyl | Experimental | Record sleeve and disc presentation |
+
+`Tab` cycles only the main layouts: **Deck → Gallery → Slant → Cinema**. Choose Coverflow or Vinyl from the layout menu in the bottom bar or from plugin settings. Background dimming, thumbnail scale, animation speed and muted video autoplay are available in **DMS Settings → Plugins → HoshiWalFX → Wallpaper picker**; animation speed `0` disables picker motion.
+
+### Keyboard controls
 
 | Input | Action |
 |---|---|
 | Arrows, wheel, drag, click | Browse |
-| Tab | Next main layout: Deck → Gallery → Slant → Cinema |
-| Type | Search immediately; a pause of 1.2 seconds starts a new query |
-| `/` / Backspace / Ctrl+U | Start a search / delete a character / clear the query |
-| Click the query | Clear the search |
-| Right-click / move to the bottom edge | Toggle / show the bottom bar |
-| Ctrl+F or hover the bar and click the filter icon | Open filters; the icon stays visible when a filter is active |
-| Ctrl+D / Ctrl+R | Toggle favorite / shuffle filtered results without repeats |
-| Space / hold Alt | Fullscreen preview / compare; Space types a space while searching |
-| Ctrl+P | Preview the selected transition without applying; requires Fill and two different usable frames |
-| Enter or click the selected item / Esc | Apply / cancel |
+| `Tab` | Next main layout |
+| Type | Search immediately; a 1.2 s pause starts a new query |
+| `/` | Start a cleared search |
+| `Backspace` | Delete the last query character |
+| `Ctrl+U` or click the query | Clear the search |
+| Right-click | Toggle the bottom bar |
+| Move pointer to the bottom edge | Show the bottom bar |
+| `Ctrl+F` | Open filters |
+| Hover bar → filter icon | Open filters; the icon remains visible while a filter is active |
+| `Ctrl+D` | Toggle favorite |
+| `Ctrl+R` | Shuffle filtered results without repeats |
+| `Space` | Fullscreen preview — or type a space while searching |
+| Hold `Alt` | Compare with the current wallpaper |
+| `Ctrl+P` | Preview the selected transition without applying it |
+| `Enter` or click selected item | Apply |
+| `Esc` | Cancel and close |
 
-Use the filter menu for favorites or recent changes, including changes made outside the picker. These lists are stored locally in DMS plugin state; history keeps up to 50 distinct paths. Folder, media and sort rows cycle their options. With per-monitor wallpapers enabled, use the monitor row to change the target. Selected video playback uses Qt Multimedia. Transitions and comparisons use still frames; an unavailable Outline map falls back to Contagion.
+> [!NOTE]
+> `Ctrl+P` requires **Fill** mode and two different usable frames. Browsing, searching and previewing never change the wallpaper — only **Apply** or `Enter` does.
 
-To keep browsing responsive, a selected video's still poster is shown first and muted playback starts after the selection has stayed on it for half a second. Fullscreen preview starts without this delay. DMS caches extracted video posters under `${XDG_CACHE_HOME:-$HOME/.cache}/dms/video-wallpaper`; image tiles use Qt's in-memory image cache rather than a separate persistent thumbnail cache.
+Use the filter menu for favorites or recently applied wallpapers, including changes made outside the picker. Favorites and up to 50 recent paths are stored in local DMS plugin state. Folder, media and sort rows cycle their options; in per-monitor mode, use the monitor row to change the target.
 
-## Choose a transition
+For video wallpapers, the picker first shows the cached DMS poster. Muted playback starts after the selection has remained on the same video for half a second; fullscreen preview starts immediately. DMS caches extracted posters under `${XDG_CACHE_HOME:-$HOME/.cache}/dms/video-wallpaper`.
 
-The transition setting applies to all monitors. **Contagion**, **Dissolve**, **Push**, **Dither**, **Scan** and **Luma** work without silhouette maps. **Outline**, **Hold**, **Trace** and **Depth** use maps prepared by Outline setup. If a map is unavailable or invalid, Outline and Trace fall back to Contagion; Hold and Depth fall back to Dissolve. Existing transition settings remain unchanged.
+## Transitions
 
-## Set up Outline
+The transition setting applies to all monitors. Existing transition settings are preserved.
 
-Open **DMS Settings → Plugins → HoshiWalFX**. Choose **Outline** from **Transition** and click **Set up Outline** to install an isolated runtime and download BiRefNet General Lite (about 214 MiB). Without a matching map, Outline falls back to Contagion.
+| Transition | Silhouette map required | Fallback when unavailable |
+|---|---:|---|
+| Contagion | No | — |
+| Dissolve | No | — |
+| Push | No | — |
+| Dither | No | — |
+| Scan | No | — |
+| Luma | No | — |
+| Outline | Yes | Contagion |
+| Hold | Yes | Dissolve |
+| Trace | Yes | Contagion |
+| Depth | Yes | Dissolve |
 
-- **NixOS:** the bundle is built from the pinned flake with Nix and linked from the user cache. It does not modify the OS, plugin directory, or system Python.
-- **Other Linux distributions:** setup uses Python 3.11 or newer with `venv` and `pip` to install binary wheels in a private environment. Distributions may ship their venv module separately.
+## Outline setup
 
-Once installed, a background worker prepares maps for the current wallpapers and the folders configured in DMS. For video it uses DMS posters; the picker selection and the active wallpaper request a frame on demand instead of extracting posters for every video in advance. DMS announces the start and end of any new batch. Plugin settings show setup progress by stage, the downloaded and remaining MiB, and the number of completed and remaining maps. New or edited files are processed at the next scan; previously selected paths are matched by exact path, and on-disk results use the source's content fingerprint. Existing v1 and v2 maps remain usable while v3 maps are generated in a separate cache. Model inference runs on the CPU and never sends images over the network. All generated files and the optional runtime are kept under `${XDG_CACHE_HOME:-$HOME/.cache}/dms/hoshiWalFX/outline`.
+Outline, Hold, Trace and Depth use silhouette maps prepared by the optional local runtime.
+
+1. Open **DMS Settings → Plugins → HoshiWalFX**.
+2. Choose **Outline** under **Transition**.
+3. Click **Set up Outline** to install the isolated runtime and download BiRefNet General Lite (about 214 MiB).
+4. Wait for background map generation to finish, or keep browsing — unavailable or invalid maps use the fallbacks above.
+
+- **NixOS:** the bundle is built from the pinned flake with Nix and linked from the user cache. Setup does not modify the OS, plugin directory or system Python.
+- **Other Linux distributions:** setup uses Python 3.11 or newer with `venv` and `pip` to install binary wheels in a private environment. Distributions may ship their `venv` module separately.
+
+<details>
+<summary><strong>How background map generation and caching work</strong></summary>
+
+<br>
+
+A background worker prepares maps for the current wallpapers and the folders configured in DMS. For video, it uses DMS posters: the picker selection and the active wallpaper request a frame on demand instead of extracting posters for every video in advance.
+
+DMS announces the start and end of each batch. Plugin settings show progress by stage, downloaded and remaining MiB, and completed and remaining maps. New or edited files are processed at the next scan. Previously selected paths are matched by exact path, and on-disk results are keyed by the source's content fingerprint.
+
+Existing v1 and v2 maps remain usable while v3 maps are generated in a separate cache. Model inference runs on the CPU and never sends images over the network. Generated files and the optional runtime are kept under:
+
+```text
+${XDG_CACHE_HOME:-$HOME/.cache}/dms/hoshiWalFX/outline
+```
+
+</details>
+
+## Notes and limitations
+
+- The effect is skipped on first load, for unsupported sources such as solid colors, and in fill modes other than **Fill**.
+- In Niri Overview and on the lock screen, DMS draws the wallpaper without the transition effect.
+- For video wallpapers, transitions use the native DMS poster while DMS continues to run the player; a playing frame can therefore look different from its poster. If DMS cannot extract a poster, the change is left to DMS.
+- A desktop widget on the same layer may be covered while a transition is visible.
+- The plugin does not add a transition to DMS's built-in wallpaper menu.
 
 ## Development
 
-The Contagion PNG maps and `.qsb` shaders are bundled. To verify and rebuild them with the Outline Python runtime and Qt Shader Tools:
+The Contagion PNG maps and `.qsb` shaders are bundled. Rebuild them with the Outline Python runtime and Qt Shader Tools if needed:
 
 ```sh
 python3 tools/build-assets.py assets
 qsb --qt6 -o shaders/contagion.frag.qsb shaders/contagion.frag
 qsb --qt6 -o shaders/outline.frag.qsb shaders/outline.frag
 qsb --qt6 -o shaders/transitions.frag.qsb shaders/transitions.frag
+```
+
+Run the unit tests with:
+
+```sh
 python3 -m unittest discover -s tests -v
 node --test tests/*.test.cjs
 ```
 
-To exercise the full plugin against installed DMS, `tests/niri-smoke.py` starts a nested Niri with private config, cache, state, runtime, and D-Bus. It requires `grim` and a parent Wayland session. Use `--backdrop` to test with a transparent workspace over the DMS backdrop:
+### Nested Niri smoke tests
+
+`tests/niri-smoke.py` starts a nested Niri session with private config, cache, state, runtime and D-Bus directories. It requires `grim` and a parent Wayland session:
 
 ```sh
 dbus-run-session -- python3 tests/niri-smoke.py \
   /path/to/installed/dms/qml "$(mktemp -d)" --backdrop
 ```
 
-Pass `--outline-runtime /path/to/outline/runtime` to exercise Outline with a synthetic silhouette and a prewarmed cache. Run the test with the runtime's `bin/python` for the extra image dependencies.
+Useful options:
 
-Add `--subject-modes` to that command to exercise Hold, Trace and Depth with a prewarmed silhouette. The test checks their minimum durations and verifies that Hold preserves the old subject while the background changes.
+| Option | Purpose |
+|---|---|
+| `--picker` | Exercise layouts, search, filters, history, favorites, dragging, comparison and transition preview |
+| `--video` | Test transitions to, from and between video wallpapers; requires FFmpeg |
+| `--light` | Start DMS with its light theme |
+| `--still` | Set picker animation speed to zero |
+| `--outline-runtime PATH` | Exercise Outline with a synthetic silhouette and prewarmed cache; run with that runtime's `bin/python` |
+| `--subject-modes` | With `--outline-runtime`, verify Hold, Trace and Depth timing and Hold's subject behavior |
+| `--showcase PATH` | Capture all six picker layouts for a wallpaper and its folder |
 
-Pass `--video` instead to test all three video handoffs. This test needs FFmpeg to build local clips and to let DMS generate their posters.
+---
 
-Use `--picker` with `wtype` for the four main layouts, settings, search, history, favorites, dragging via Niri's virtual pointer protocol, comparison and transition preview. Add `--video` for video fixtures, `--light` for the light theme, or `--still` for zero picker motion. `--showcase` captures all six layouts, including the experimental ones.
-
-See [NOTICE](NOTICE) for upstream attribution and [LICENSE](LICENSE) for GPL-3.0.
+See [NOTICE](NOTICE) for upstream attribution and [LICENSE](LICENSE) for licensing terms.
