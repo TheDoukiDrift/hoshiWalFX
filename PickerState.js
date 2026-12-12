@@ -14,6 +14,42 @@ function nextView(key) {
     return mainViews[(mainViews.indexOf(key) + 1) % mainViews.length];
 }
 
+function matchNames(names, query) {
+    const needle = query.toLowerCase();
+    const matches = [];
+    for (let i = 0; i < names.length; i++) {
+        if (names[i].toLowerCase().includes(needle))
+            matches.push(i);
+    }
+    if (matches.length || needle.length < 2)
+        return matches;
+
+    const ranked = [];
+    for (let i = 0; i < names.length; i++) {
+        const name = names[i].toLowerCase();
+        let bestSpan = Infinity, bestStart = Infinity;
+        for (let start = name.indexOf(needle[0]); start !== -1; start = name.indexOf(needle[0], start + 1)) {
+            let end = start;
+            for (let j = 1; j < needle.length && end !== -1; j++)
+                end = name.indexOf(needle[j], end + 1);
+            if (end !== -1 && end - start + 1 < bestSpan) {
+                bestSpan = end - start + 1;
+                bestStart = start;
+            }
+        }
+        if (bestSpan !== Infinity)
+            ranked.push({index: i, span: bestSpan, start: bestStart});
+    }
+    ranked.sort((a, b) => a.span - b.span || a.start - b.start || a.index - b.index);
+    return ranked.map(match => match.index);
+}
+
+function nextQuery(query, character, elapsed, names) {
+    const combined = elapsed >= 1200 ? character : query + character;
+    return combined !== character && !matchNames(names, combined).length && matchNames(names, character).length
+        ? character : combined;
+}
+
 function printJitter(path) {
     let hash = 0;
     for (let i = 0; i < path.length; i++)

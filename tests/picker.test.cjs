@@ -20,6 +20,28 @@ test("Tab cycles only the four primary layouts", () => {
     assert.equal(picker.nextView("vinyl"), "deck");
 });
 
+test("search returns case-insensitive substring matches or all items for an empty query", () => {
+    const names = ["Forest.png", "Cat.jpg", "forest cat.png"];
+    assert.deepEqual([...picker.matchNames(names, "")], [0, 1, 2]);
+    assert.deepEqual([...picker.matchNames(names, "FoReST")], [0, 2]);
+    assert.deepEqual([...picker.matchNames(names, "dog")], []);
+});
+
+test("search falls back to compact subsequences in stable order", () => {
+    const names = ["c---t.jpg", "cat.jpg", "xcut.jpg", "cat2.jpg"];
+    assert.deepEqual([...picker.matchNames(names, "ct")], [1, 3, 2, 0]);
+    assert.deepEqual([...picker.matchNames(["c---cat.png", "c-at.png"], "ct")], [0, 1]);
+    assert.deepEqual([...picker.matchNames(["a cat", "cart"], "cat")], [0]);
+});
+
+test("search appends within the timeout and restarts after it or on a fresh match", () => {
+    const names = ["cat", "forest"];
+    assert.equal(picker.nextQuery("c", "a", 1199, names), "ca");
+    assert.equal(picker.nextQuery("cat", "f", 1200, names), "f");
+    assert.equal(picker.nextQuery("cat", "f", 100, names), "f");
+    assert.equal(picker.nextQuery("cat", "z", 100, names), "catz");
+});
+
 test("shuffle handles short lists and visits each unique result before repeating", () => {
     assert.deepEqual([...picker.shuffle([], "")], []);
     assert.deepEqual([...picker.shuffle(["x"], "x")], ["x"]);
