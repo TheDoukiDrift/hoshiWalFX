@@ -7,6 +7,7 @@ import qs.Common
 import qs.DCommon.Widgets
 import "PickerState.js" as Picker
 import "TransitionState.js" as Transition
+import "PickerTheme.js" as Archive
 
 Item {
     id: hud
@@ -14,7 +15,7 @@ Item {
     property alias search: input
     property string hint: ""
     readonly property bool compact: width < 720
-    readonly property bool held: topHover.hovered || bottomHover.hovered || input.activeFocus || picker.dragging
+    readonly property bool held: topHover.hovered || bottomHover.hovered || railHover.hovered || input.activeFocus || picker.dragging
     readonly property color accent: Theme.primary
     readonly property real unit: compact ? 30 : 38
     readonly property string styleName: Picker.names[Picker.views.indexOf(picker.view)]
@@ -41,9 +42,9 @@ Item {
         onTriggered: if (!hud.held) hud.picker.controls = false
     }
     component Capsule: Rectangle {
-        color: "#e5181920"
-        border.color: "#38ffffff"
-        radius: height / 2
+        color: Archive.bg
+        border.color: Archive.hairline
+        radius: 0
         anchors.horizontalCenter: parent.horizontalCenter
         opacity: hud.picker.controls ? 1 : 0
         visible: opacity > 0
@@ -54,7 +55,7 @@ Item {
     component Label: Text {
         font.pixelSize: 13
         textFormat: Text.PlainText
-        color: "white"
+        color: Archive.ink
         elide: Text.ElideMiddle
         verticalAlignment: Text.AlignVCenter
     }
@@ -69,7 +70,7 @@ Item {
         signal clicked()
         implicitHeight: hud.unit
         implicitWidth: caption ? content.implicitWidth + 26 : hud.unit
-        radius: height/2
+        radius: 0
         color: primary ? hud.accent : checked ? Qt.alpha(hud.accent, .20) : mouse.containsMouse ? "#26ffffff" : "transparent"
         opacity: enabled ? 1 : 0.32
         scale: mouse.pressed ? 0.93 : 1
@@ -107,18 +108,27 @@ Item {
         }
     }
     Capsule {
-        width: Math.min(parent.width - 22, 810)
+        width: parent.width
         height: hud.unit + 14
-        y: Math.max(6, parent.height * .084 - height/2)
+        y: 0
         HoverHandler { id: topHover }
         RowLayout {
             anchors.fill: parent
             anchors.margins: 7
             spacing: hud.compact ? 1 : 4
+            Label {
+                visible: hud.width >= 1050
+                text: "HOSHIWALFX / WALLPAPERS"
+                color: Archive.dim
+                font.family: Archive.mono
+                font.pixelSize: 11
+                Layout.leftMargin: 8
+                Layout.rightMargin: 16
+            }
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: hud.unit
-                radius: height / 2
+                radius: 0
                 color: "#18000000"
                 border.color: input.activeFocus ? hud.accent : "#30ffffff"
                 DIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: "#d0ffffff" }
@@ -156,16 +166,19 @@ Item {
             }
             Tool {
                 icon: "favorite"; title: qsTr("Favorites")
+                caption: hud.width >= 1450 ? qsTr("Favorites") : ""
                 checked: hud.picker.collection === "favorites"
                 onClicked: hud.picker.collection = checked ? "all" : "favorites"
             }
             Tool {
                 icon: "history"; title: qsTr("Recently applied")
+                caption: hud.width >= 1450 ? qsTr("Recent") : ""
                 checked: hud.picker.collection === "recent"
                 onClicked: hud.picker.collection = checked ? "all" : "recent"
             }
             Tool {
                 icon: "folder"; title: hud.picker.folder || qsTr("All folders")
+                caption: hud.width >= 1450 ? qsTr("Folder") : ""
                 checked: !!hud.picker.folder
                 onClicked: hud.picker.folder = hud.picker.folders[hud.picker.folders.indexOf(hud.picker.folder) + 1] ?? ""
             }
@@ -198,9 +211,9 @@ Item {
         }
     }
     Capsule {
-        width: Math.min(parent.width - 22, 790)
+        width: parent.width
         height: hud.unit + 20
-        y: Math.min(parent.height - height - 6, parent.height * .917 - height/2)
+        y: parent.height - height
         HoverHandler { id: bottomHover }
         RowLayout {
             anchors.fill: parent
@@ -256,12 +269,64 @@ Item {
         }
     }
     Rectangle {
+        id: rail
+        visible: hud.picker.controls && hud.width >= 900
+        enabled: visible
+        width: 76
+        anchors.top: parent.top
+        anchors.topMargin: hud.unit + 14
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: hud.unit + 20
+        color: Archive.bg
+        border.color: Archive.hairline
+        HoverHandler { id: railHover }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            Repeater {
+                model: Picker.views
+                Rectangle {
+                    required property int index
+                    required property string modelData
+                    width: rail.width
+                    height: 40
+                    color: railMouse.containsMouse ? Archive.surface : "transparent"
+                    Rectangle {
+                        width: 2; height: parent.height
+                        color: hud.accent
+                        visible: hud.picker.view === parent.modelData
+                    }
+                    Text {
+                        anchors.centerIn: parent
+                        width: parent.width - 8
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: "0" + (parent.index + 1) + " " + Picker.names[parent.index]
+                        color: hud.picker.view === parent.modelData ? hud.accent : Archive.dim
+                        font.family: Archive.mono
+                        font.pixelSize: 9
+                    }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Picker.names[index]
+                    Accessible.onPressAction: hud.picker.chooseView(modelData)
+                    MouseArea {
+                        id: railMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: hud.picker.chooseView(parent.modelData)
+                    }
+                }
+            }
+        }
+    }
+    Rectangle {
         visible: !hud.picker.selected
         anchors.centerIn: parent
         width: Math.min(parent.width, empty.implicitWidth + 40)
         height: 46
-        radius: 23
-        color: "#ce14151a"
+        radius: 0
+        color: "transparent"
         Label {
             id: empty
             anchors.centerIn: parent

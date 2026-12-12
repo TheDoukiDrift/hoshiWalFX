@@ -17,10 +17,10 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hoshiwalfx-picker"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    color: Qt.rgba(0, 0, 0, setting("pickerDim", 14)/100)
+    color: Qt.rgba(0, 0, 0, setting("pickerDim", 62)/100)
 
     function setting(key, fallback) { return SettingsData.getPluginSetting("hoshiWalFX", key, fallback); }
-    readonly property string view: Picker.view(setting("pickerView", "slant"))
+    readonly property string view: Picker.view(setting("pickerView", "deck"))
     readonly property bool gallery: view === "grid" || view === "hex"
     readonly property real zoom: setting("pickerScale", 100)/100
     readonly property int speed: setting("pickerSpeed", 100)
@@ -150,6 +150,10 @@ PanelWindow {
     function poster(path) { return urlFor(VideoWallpaperService.imageFor(path)); }
     function nextView() {
         const next = Picker.views[(Picker.views.indexOf(view) + 1) % Picker.views.length];
+        SettingsData.setPluginSetting("hoshiWalFX", "pickerView", next);
+        panel.forceActiveFocus();
+    }
+    function chooseView(next) {
         SettingsData.setPluginSetting("hoshiWalFX", "pickerView", next);
         panel.forceActiveFocus();
     }

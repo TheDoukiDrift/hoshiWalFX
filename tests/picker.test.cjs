@@ -41,6 +41,13 @@ test("gallery keeps portrait and landscape proportions and handles unknown sizes
     assert.equal(picker.rows([], 0, 100, true).length, 0);
 });
 
+test("gallery supports one-pixel gutters without changing aspect ratios", () => {
+    const row = picker.rows([1, 1], 201, 100, false, 1)[0];
+    assert.equal(row.cells.length, 2);
+    assert.equal(row.cells[0].width, 100);
+    assert.equal(row.cells[1].x, 101);
+});
+
 test("a movement beyond the threshold counts as a drag, a wobble does not", () => {
     assert.equal(picker.isDrag(3, 2), false);
     assert.equal(picker.isDrag(0, 8), false);

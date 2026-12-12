@@ -61,14 +61,14 @@ PluginSettings {
     }
     PickerStyles {
         width: parent ? parent.width : 0
-        current: Picker.view(SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "slant"))
+        current: Picker.view(SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "deck"))
         onChosen: key => root.saveValue("pickerView", key)
     }
     SliderSetting {
         settingKey: "pickerDim"
         label: qsTr("Background dimming")
         maximum: 80
-        defaultValue: 14
+        defaultValue: 62
         unit: "%"
     }
     SliderSetting {

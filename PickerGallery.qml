@@ -2,6 +2,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "PickerState.js" as Picker
+import "PickerTheme.js" as Archive
+import qs.Common
 
 ListView {
     id: gallery
@@ -10,13 +12,27 @@ ListView {
     property bool dragging: false
     property real dragOrigin: 0
     readonly property var ratios: picker.files.map(path => hex ? 1 : picker.sizes[path] || 0)
-    model: Picker.rows(ratios, width, (hex ? 160 : 145) * picker.zoom, hex)
+    model: Picker.rows(ratios, Math.max(0, width - (hex ? 0 : 28)), (hex ? 160 : 145) * picker.zoom, hex, hex ? 6 : 1)
     readonly property int selection: picker.index
     readonly property int activeRow: model.findIndex(r => selection >= r.start && selection < r.start + r.cells.length)
     currentIndex: -1
     keyNavigationEnabled: false
     clip: true
-    spacing: hex ? 0 : 6
+    spacing: hex ? 0 : 1
+    header: Item {
+        width: gallery.width
+        height: gallery.hex ? 0 : 28
+        Text {
+            visible: !gallery.hex
+            anchors.left: parent.left
+            anchors.leftMargin: 28
+            anchors.verticalCenter: parent.verticalCenter
+            text: gallery.picker.files.length + " FRAMES  ·  " + gallery.picker.folders.length + " FOLDERS"
+            color: Archive.dim
+            font.family: Archive.mono
+            font.pixelSize: 10
+        }
+    }
     bottomMargin: hex && count ? model[0].height / 3 + 8 : 0
     boundsBehavior: Flickable.StopAtBounds
     onActiveRowChanged: Qt.callLater(reveal)
@@ -54,12 +70,28 @@ ListView {
         z: index === gallery.activeRow ? 2 : 1
         width: gallery.width
         height: modelData.height
+        Rectangle {
+            visible: !gallery.hex
+            x: 27
+            width: 1
+            height: parent.height
+            color: Archive.hairline
+        }
+        Text {
+            visible: !gallery.hex
+            x: 2
+            anchors.verticalCenter: parent.verticalCenter
+            text: String(row.index + 1).padStart(2, "0")
+            color: row.index === gallery.activeRow ? Theme.primary : Archive.dim
+            font.family: Archive.mono
+            font.pixelSize: 9
+        }
         Repeater {
             model: row.modelData.cells
             PickerTile {
                 required property var modelData
                 readonly property string path: gallery.picker.files[modelData.index] ?? ""
-                x: modelData.x + (gallery.hex ? 3 : 0)
+                x: modelData.x + (gallery.hex ? 3 : 28)
                 y: gallery.hex ? 3 : 0
                 width: modelData.width
                 height: gallery.hex ? row.height * 4/3 - 6 : row.height
@@ -67,9 +99,9 @@ ListView {
                 selected: modelData.index === gallery.selection
                 imageUrl: gallery.picker.poster(path)
                 videoUrl: selected ? gallery.picker.clipUrl : ""
-                opacity: selected ? 1 : 0.84
+                opacity: 1
                 z: selected ? 1 : 0
-                scale: gallery.hex ? (selected ? 1.035 : 0.94) : 1
+                scale: gallery.hex ? 0.97 : 1
                 Behavior on scale { NumberAnimation { duration: gallery.picker.motion; easing.type: Easing.OutCubic } }
                 onPicked: gallery.picker.pick(modelData.index)
                 onDragStarted: gallery.beginDrag()

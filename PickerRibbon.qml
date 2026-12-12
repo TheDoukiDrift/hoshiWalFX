@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pragma ComponentBehavior: Bound
 import QtQuick
+import "PickerState.js" as Picker
+import "PickerTheme.js" as Archive
+import qs.Common
 
 Item {
     id: film
@@ -12,13 +15,13 @@ Item {
     readonly property bool deck: style === "deck"
     readonly property bool cinema: style === "cinema"
     readonly property int focusIndex: picker.index
-    readonly property int limit: slant ? 15 : deck ? 5 : 9
+    readonly property int limit: slant ? 15 : deck ? 7 : 9
     readonly property int count: Math.min(limit, picker.files.length)
-    readonly property real cardHeight: Math.min(height * (cinema ? 0.18 : slant ? 0.515 : 0.64) * picker.zoom,
-                                               width * (cinema ? 0.083 : vinyl ? 0.44 : deck ? 0.42 : 0.32))
+    readonly property real cardHeight: Math.min(height * (cinema ? 0.16 : slant ? 0.515 : deck ? 0.72 : 0.64) * picker.zoom,
+                                               width * (cinema ? 0.083 : vinyl ? 0.44 : deck ? 0.46 : 0.32))
     readonly property real expanded: cardHeight * (vinyl ? 1 : cover ? 1.28 : 16/9)
     readonly property real narrow: (width - expanded) / 14
-    readonly property real pitch: cinema ? expanded + 8 : vinyl ? expanded * 0.54 : expanded * 0.34
+    readonly property real pitch: cinema ? expanded + 1 : vinyl ? expanded * 0.54 : expanded * 0.34
     property bool dragging: false
     property int dragSteps: 0
     property int destination: 0
@@ -56,11 +59,20 @@ Item {
         y: (film.height - film.cardHeight - 22 - height) / 2
         sourceComponent: PickerTile {
             mode: "cinema"
+            featured: true
             selected: true
             imageUrl: film.picker.poster(film.picker.selected)
             videoUrl: film.picker.clipUrl
             onPicked: film.picker.pick(film.focusIndex)
         }
+    }
+    Rectangle {
+        visible: film.cover
+        x: film.width * 0.04
+        width: film.width * 0.92
+        height: 1
+        y: (film.height + film.cardHeight) / 2 + 8
+        color: Archive.hairline
     }
     Item {
         width: parent.width
@@ -87,17 +99,17 @@ Item {
                 width: film.slant ? film.edge(slot + 0.5) - film.edge(slot - 0.5) : film.expanded
                 height: film.cardHeight
                 x: film.slant ? film.edge(slot - 0.5) : (film.width - width)/2 + offsetX
-                y: film.deck ? -depth * height * 0.07 : film.vinyl ? Math.min(1, depth) * height * 0.09 : 0
+                y: film.deck ? -depth * height * 0.07 : film.vinyl ? Math.min(1, depth) * height * 0.09 - 24 : 0
                 z: 10 - depth
                 scale: film.cinema || film.slant ? 1 : 1 - Math.min(depth, 4) * (film.vinyl ? 0.111 : 0.064)
-                opacity: film.slant ? 1 - 0.57 * Math.pow(depth / 7.5, 2)
-                    : Math.max(0, 1 - depth * (film.deck ? 0.23 : 0.17))
-                rotation: film.deck ? slot * 6.5 : 0
+                opacity: film.slant ? Math.max(0.43, 1 - 0.57 * depth / 7.5)
+                    : Math.max(0, 1 - depth * (film.deck ? 0.19 : 0.17))
+                rotation: film.deck ? slot * 3.4 + Picker.printJitter(film.picker.files[fileIndex] ?? "") : 0
                 transform: Rotation {
                     origin.x: card.width / 2
                     origin.y: card.height / 2
                     axis { x: 0; y: 1; z: 0 }
-                    angle: film.cover ? -card.side * 59 : 0
+                    angle: film.cover ? -card.side * 52 : 0
                 }
                 PickerTile {
                     anchors.fill: parent
@@ -105,12 +117,65 @@ Item {
                     selected: card.chosen
                     motion: film.picker.motion
                     slantWidth: film.slant ? film.expanded : 0
+                    caption: film.picker.nameOf(film.picker.files[card.fileIndex] ?? "")
+                    indexLabel: String(card.fileIndex + 1).padStart(3, "0") + "/" + String(film.picker.files.length).padStart(3, "0")
                     imageUrl: film.picker.poster(film.picker.files[card.fileIndex])
                     videoUrl: card.chosen && !film.cinema ? film.picker.clipUrl : ""
                     onPicked: film.picker.pick(card.fileIndex)
                     onDragStarted: film.beginDrag()
                     onDragMoved: dx => film.dragTo(dx)
                     onDragFinished: film.endDrag()
+                }
+                Text {
+                    visible: film.cinema && card.chosen
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 1
+                    text: "▼"
+                    color: Theme.primary
+                    font.pixelSize: 10
+                }
+                Text {
+                    visible: film.cinema && card.height >= 70
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 3
+                    text: String(card.fileIndex + 1).padStart(3, "0")
+                    color: "white"
+                    font.family: Archive.mono
+                    font.pixelSize: 9
+                    style: Text.Outline
+                    styleColor: "#2E3440"
+                }
+            }
+        }
+        Repeater {
+            model: film.slant ? 2 : 0
+            Rectangle {
+                required property int index
+                z: 20
+                width: parent.width
+                height: 22
+                y: index === 0 ? -height : film.cardHeight
+                color: "#1B1F27"
+                border.color: Archive.hairline
+                Repeater {
+                    model: Math.ceil(film.width / 18)
+                    Rectangle {
+                        required property int index
+                        x: index * 18 + 5
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 6
+                        height: 9
+                        color: "#38ECEFF4"
+                    }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "A-" + String(film.focusIndex + 1).padStart(3, "0")
+                    color: Theme.primary
+                    font.family: Archive.mono
+                    font.pixelSize: 10
                 }
             }
         }

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
 import QtQuick.Effects
+import qs.Common
 import "PickerState.js" as Picker
+import "PickerTheme.js" as Archive
 
 Item {
     id: tile
@@ -11,6 +13,9 @@ Item {
     property url videoUrl
     property int motion: 0
     property real slantWidth: 0
+    property string caption: ""
+    property string indexLabel: ""
+    property bool featured: false
     signal picked()
     signal dragStarted()
     signal dragMoved(real dx, real dy)
@@ -20,8 +25,8 @@ Item {
     property real pressX: 0
     property real pressY: 0
     readonly property bool vinyl: mode === "vinyl"
-    readonly property bool masked: vinyl || mode === "hex"
-    readonly property real shear: slantWidth ? 0.07 : 0
+    readonly property bool masked: mode === "hex"
+    readonly property real shear: slantWidth ? 0.055 : 0
     transform: Matrix4x4 {
         matrix: Qt.matrix4x4(1, -tile.shear, 0, tile.height * tile.shear / 2,
                              0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
@@ -30,6 +35,85 @@ Item {
     Item {
         id: frame
         anchors.fill: parent
+        Item {
+            visible: tile.mode === "coverflow"
+            y: parent.height + 8
+            width: parent.width
+            height: 40
+            clip: true
+            Image {
+                width: parent.width
+                height: tile.height
+                source: tile.imageUrl
+                asynchronous: true
+                opacity: 0.1
+                fillMode: Image.PreserveAspectCrop
+                transform: Scale { origin.y: tile.height / 2; yScale: -1 }
+            }
+        }
+        Rectangle {
+            visible: tile.mode === "deck"
+            x: 6; y: 6
+            width: parent.width; height: parent.height
+            color: "#59000000"
+        }
+        Loader {
+            active: tile.vinyl && tile.selected
+            x: parent.width * 0.62
+            width: parent.width
+            height: parent.height
+            sourceComponent: Item {
+            id: record
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "#181b21"
+                border.color: Archive.hairline
+                Repeater {
+                    model: 6
+                    Rectangle {
+                        required property int index
+                        anchors.centerIn: parent
+                        width: record.width * (0.50 + index * 0.075)
+                        height: width
+                        radius: width / 2
+                        border.color: "#383c42"
+                        color: "transparent"
+                    }
+                }
+            }
+            Image {
+                id: recordArt
+                anchors.centerIn: parent
+                width: parent.width * 0.48
+                height: width
+                source: tile.imageUrl
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                layer.enabled: true
+                layer.effect: MultiEffect { maskEnabled: true; maskSource: recordLabel }
+                Rectangle {
+                    id: recordLabel
+                    anchors.fill: parent
+                    visible: false
+                    radius: width / 2
+                    color: "white"
+                    layer.enabled: true
+                }
+                RotationAnimator on rotation {
+                    running: tile.motion > 0
+                    from: 0; to: 360
+                    duration: Math.max(1, Math.round(2400 * tile.motion / 230))
+                    loops: 1
+                }
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: 8; height: 8; radius: 4
+                color: "#181818"
+            }
+            }
+        }
         Canvas {
             id: shape
             anchors.fill: parent
@@ -60,46 +144,29 @@ Item {
         }
         Rectangle {
             anchors.fill: parent
-            color: tile.mode === "deck" || tile.selected ? "white" : hit.containsMouse ? "#ccffffff" : "transparent"
+            color: tile.mode === "deck" ? (tile.selected ? Archive.paper : Archive.stone) : tile.vinyl ? Archive.stone : "transparent"
+            border.width: tile.mode === "deck" || tile.vinyl || tile.selected ? 1 : 0
+            border.color: tile.selected ? Theme.primary : Archive.hairline
             layer.enabled: tile.masked
             layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
         }
         Rectangle {
             id: disc
             anchors.fill: parent
-            anchors.margins: tile.mode === "deck" ? 8 : tile.selected ? 2 : hit.containsMouse ? 1 : 0
+            anchors.margins: tile.mode === "deck" ? 8 : tile.vinyl ? 8 : tile.selected ? 2 : hit.containsMouse ? 1 : 0
             anchors.bottomMargin: tile.mode === "deck" ? 22 : anchors.margins
             clip: true
             color: "#181b21"
             layer.enabled: tile.masked
             layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
-            Repeater {
-                model: tile.vinyl ? 9 : 0
-                Rectangle {
-                    required property int index
-                    anchors.centerIn: parent
-                    width: disc.width * (0.65 + index * 0.04)
-                    height: width
-                    radius: width/2
-                    border.color: "#383c42"
-                    color: "transparent"
-                }
-            }
             Image {
                 id: artwork
                 anchors.centerIn: parent
-                width: tile.slantWidth ? tile.slantWidth + tile.height * tile.shear : parent.width * (tile.vinyl ? 0.64 : 1)
-                height: parent.height * (tile.vinyl ? 0.64 : 1)
+                width: tile.slantWidth ? tile.slantWidth + tile.height * tile.shear : parent.width
+                height: parent.height
                 transform: Matrix4x4 {
                     matrix: Qt.matrix4x4(1, tile.shear, 0, -tile.height * tile.shear / 2,
                                          0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
-                }
-                RotationAnimator on rotation {
-                    running: tile.vinyl && tile.selected && tile.motion > 0
-                    onStopped: artwork.rotation = 0
-                    from: 0; to: 360
-                    duration: Math.max(1, tile.motion * 60)
-                    loops: Animation.Infinite
                 }
                 source: tile.imageUrl
                 asynchronous: true
@@ -107,33 +174,50 @@ Item {
                 sourceSize.height: Math.max(1, Math.ceil(height * 1.5))
                 fillMode: Image.PreserveAspectCrop
                 clip: true
-                layer.enabled: tile.vinyl
-                layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
                 Loader {
                     anchors.fill: parent
                     source: tile.videoUrl.toString() ? "PickerVideo.qml" : ""
                     onLoaded: item.clip = Qt.binding(() => tile.videoUrl)
                 }
             }
-            Rectangle {
-                visible: tile.vinyl
-                anchors.centerIn: parent
-                width: disc.width * 1.5
-                height: disc.height * 1.5
-                rotation: -32
-                gradient: Gradient {
-                    GradientStop { position: 0.28; color: "transparent" }
-                    GradientStop { position: 0.39; color: "#33ffffff" }
-                    GradientStop { position: 0.52; color: "transparent" }
-                    GradientStop { position: 0.72; color: "#15ffffff" }
-                    GradientStop { position: 0.78; color: "transparent" }
+        }
+        Rectangle {
+            visible: tile.selected && tile.mode === "deck"
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 2
+            color: Theme.primary
+        }
+        Text {
+            visible: tile.mode === "deck" && tile.height >= 120
+            x: 9
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 5
+            width: parent.width - 18
+            text: tile.caption + " · " + tile.indexLabel
+            color: tile.selected ? "#2E3440" : Archive.dim
+            font.family: Archive.mono
+            font.pixelSize: 10
+            elide: Text.ElideMiddle
+        }
+        Repeater {
+            model: tile.featured && tile.mode === "cinema" ? 4 : 0
+            Item {
+                required property int index
+                x: index % 2 ? tile.width - 12 : 0
+                y: index >= 2 ? tile.height - 12 : 0
+                width: 12; height: 12
+                Rectangle {
+                    width: parent.width; height: 1
+                    y: parent.index >= 2 ? parent.height - 1 : 0
+                    color: Theme.primary
                 }
-            }
-            Rectangle {
-                visible: tile.vinyl
-                anchors.centerIn: parent
-                width: 10; height: 10; radius: 5
-                color: "#181818"
+                Rectangle {
+                    width: 1; height: parent.height
+                    x: parent.index % 2 ? parent.width - 1 : 0
+                    color: Theme.primary
+                }
             }
         }
         MouseArea {
@@ -143,8 +227,6 @@ Item {
                 function contains(point: point): bool {
                     const x = point.x / hit.width;
                     const y = point.y / hit.height;
-                    if (tile.vinyl)
-                        return Math.hypot(x - 0.5, y - 0.5) <= 0.5;
                     if (tile.mode === "hex")
                         return Math.abs(y - 0.5) + Math.abs(x - 0.5) / 2 <= 0.5;
                     return true;

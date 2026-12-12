@@ -8,6 +8,13 @@ function view(key) {
     return views.includes(key) ? key : "slant";
 }
 
+function printJitter(path) {
+    let hash = 0;
+    for (let i = 0; i < path.length; i++)
+        hash = (Math.imul(hash, 31) + path.charCodeAt(i)) >>> 0;
+    return (hash % 801) / 1000 - 0.4;
+}
+
 function shuffle(paths, current) {
     const cycle = Array.from(new Set(paths));
     for (let i = cycle.length - 1; i > 0; i--) {
@@ -23,7 +30,7 @@ function remember(paths, path, limit) {
     return [path, ...paths.filter(p => p !== path)].slice(0, limit);
 }
 
-function rows(ratios, width, target, hex) {
+function rows(ratios, width, target, hex, gap = 6) {
     const result = [];
     if (width <= 0)
         return result;
@@ -38,14 +45,14 @@ function rows(ratios, width, target, hex) {
             cells.push({index, ratio});
             sum += ratio;
         } while (start + cells.length < ratios.length &&
-                 (hex ? cells.length < columns : sum * target + 6 * (cells.length - 1) < width));
-        const room = width - 6 * (cells.length - 1);
+                 (hex ? cells.length < columns : sum * target + gap * (cells.length - 1) < width));
+        const room = width - gap * (cells.length - 1);
         const height = hex ? pitch * Math.sqrt(3) / 2 : Math.min(target, room / sum);
         let x = hex && result.length % 2 ? pitch / 2 : 0;
         for (const cell of cells) {
             cell.x = x;
             cell.width = hex ? pitch - 6 : cell.ratio * height;
-            x += cell.width + 6;
+            x += cell.width + gap;
         }
         result.push({start, cells, height});
         start += cells.length;
