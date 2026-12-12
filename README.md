@@ -167,6 +167,17 @@ ${XDG_CACHE_HOME:-$HOME/.cache}/dms/hoshiWalFX/outline
 
 ## Development
 
+The QML modules are grouped by role:
+
+| Path | Contents |
+|---|---|
+| `daemon/` | Plugin entry point, settings page and per-screen transition host |
+| `picker/` | Picker overlay, layouts, controls, tiles, and the pure state/theme JS |
+| `transitions/` | Transition state helpers and the shader renderer |
+| `outline/` | Outline singleton and its `qmldir` |
+| `assets/`, `shaders/` | Bundled map textures and compiled shaders |
+| `tools/`, `tests/` | Runtime setup, map worker and test suites |
+
 The Contagion PNG maps and `.qsb` shaders are bundled. Rebuild them with the Outline Python runtime and Qt Shader Tools if needed:
 
 ```sh
