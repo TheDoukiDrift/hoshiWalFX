@@ -15,7 +15,7 @@ Item {
     readonly property bool deck: style === "deck"
     readonly property bool cinema: style === "cinema"
     readonly property int focusIndex: picker.index
-    readonly property int limit: slant ? 11 : deck ? 7 : 9
+    readonly property int limit: slant ? 11 : deck || vinyl ? 7 : 9
     readonly property int count: Math.min(limit, picker.files.length)
     readonly property real cardHeight: Math.min(height * (cinema ? 0.16 : slant ? 0.515 : deck ? 0.72 : 0.64) * picker.zoom,
                                                width * (cinema ? 0.083 : vinyl ? 0.44 : deck ? 0.46 : 0.32))
@@ -119,7 +119,7 @@ Item {
                     : film.vinyl ? slot * height * 0.11 - centerLift * height * 0.20 : 0
                 z: film.vinyl ? 10 + slot : 10 - depth
                 scale: film.cinema || film.slant ? 1 : 1 - Math.min(depth, 4) * (film.vinyl ? 0.111 : 0.064)
-                opacity: film.vinyl ? Math.max(0.35, 1 - depth * 0.16)
+                opacity: film.vinyl ? 1
                     : film.slant ? Math.max(0.43, 1 - 0.57 * depth / 7.5)
                     : Math.max(0, 1 - depth * (film.deck ? 0.19 : 0.17))
                 rotation: film.deck ? slot * 3.4 + Picker.printJitter(film.picker.files[fileIndex] ?? "") : 0
@@ -135,6 +135,7 @@ Item {
                     selected: card.chosen
                     motion: film.picker.motion
                     slantWidth: 0
+                    fade: film.vinyl ? Math.min(1, depth / 3) : 0
                     caption: film.picker.nameOf(film.picker.files[card.fileIndex] ?? "")
                     indexLabel: String(card.fileIndex + 1).padStart(3, "0") + "/" + String(film.picker.files.length).padStart(3, "0")
                     imageUrl: film.picker.poster(film.picker.files[card.fileIndex])

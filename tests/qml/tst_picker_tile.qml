@@ -60,6 +60,11 @@ TestCase {
         compare(findChild(tile, "vinyl-caption").text, "sakura.jpg");
         tile.motion = 230;
         tryVerify(() => findChild(tile, "vinyl-spin").running, 500, "selected record should spin");
+        tile.fade = 1;
+        verify(findChild(tile, "vinyl-fog-sleeve").opacity > 0.5, "edge sleeve should fog over");
+        verify(findChild(tile, "vinyl-fog-record").opacity > 0.5, "edge record should fog over");
+        tile.fade = 0;
+        compare(findChild(tile, "vinyl-fog-sleeve").opacity, 0);
     }
 
     function test_slant_frame_has_a_number() {

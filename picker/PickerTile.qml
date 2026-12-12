@@ -16,6 +16,7 @@ Item {
     property string caption: ""
     property string indexLabel: ""
     property bool featured: false
+    property real fade: 0
     signal picked()
     signal dragStarted()
     signal dragMoved(real dx, real dy)
@@ -161,6 +162,13 @@ Item {
                     duration: Math.max(1, Math.round(6000 * tile.motion / 230))
                     loops: Animation.Infinite
                 }
+            }
+            Rectangle {
+                objectName: "vinyl-fog-record"
+                visible: tile.vinyl
+                anchors.fill: parent
+                color: Archive.bg
+                opacity: tile.fade * 0.55
             }
         }
         Item {
@@ -378,6 +386,13 @@ Item {
                         elide: Text.ElideMiddle
                     }
                 }
+            }
+            Rectangle {
+                objectName: "vinyl-fog-sleeve"
+                visible: tile.vinyl
+                anchors.fill: parent
+                color: Archive.bg
+                opacity: tile.fade * 0.55
             }
         }
         Rectangle {
