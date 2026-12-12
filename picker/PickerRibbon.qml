@@ -117,7 +117,7 @@ Item {
                 x: film.slant ? film.edge(slot - 0.5) : (film.width - width)/2 + offsetX
                 y: film.deck ? -depth * height * 0.07
                     : film.vinyl ? slot * height * 0.11 + centerLift * height * 0.07 : 0
-                z: 10 - depth
+                z: film.vinyl ? 10 + slot + centerLift * 4 : 10 - depth
                 scale: film.cinema || film.slant ? 1 : 1 - Math.min(depth, 4) * (film.vinyl ? 0.111 : 0.064)
                 opacity: film.vinyl ? 1
                     : film.slant ? Math.max(0.43, 1 - 0.57 * depth / 7.5)
