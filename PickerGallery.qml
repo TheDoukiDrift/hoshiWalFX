@@ -27,7 +27,11 @@ ListView {
             anchors.left: parent.left
             anchors.leftMargin: 28
             anchors.verticalCenter: parent.verticalCenter
-            text: gallery.picker.files.length + " FRAMES  ·  " + gallery.picker.folders.length + " FOLDERS"
+            text: {
+                const count = Picker.folderCount(gallery.picker.files);
+                return gallery.picker.files.length + " FRAMES  ·  "
+                    + (count === 1 ? qsTr("%1 FOLDER") : qsTr("%1 FOLDERS")).arg(count);
+            }
             color: Archive.dim
             font.family: Archive.mono
             font.pixelSize: 10

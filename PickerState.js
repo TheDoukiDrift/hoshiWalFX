@@ -15,6 +15,10 @@ function printJitter(path) {
     return (hash % 801) / 1000 - 0.4;
 }
 
+function folderCount(paths) {
+    return new Set(paths.map(path => path.slice(0, path.lastIndexOf("/")))).size;
+}
+
 function shuffle(paths, current) {
     const cycle = Array.from(new Set(paths));
     for (let i = cycle.length - 1; i > 0; i--) {

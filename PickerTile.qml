@@ -271,6 +271,16 @@ Item {
                 y: index >= 2 ? tile.height - 12 : 0
                 width: 12; height: 12
                 Rectangle {
+                    width: parent.width; height: 3
+                    y: parent.index >= 2 ? parent.height - 3 : 0
+                    color: "#b32E3440"
+                }
+                Rectangle {
+                    width: 3; height: parent.height
+                    x: parent.index % 2 ? parent.width - 3 : 0
+                    color: "#b32E3440"
+                }
+                Rectangle {
                     width: parent.width; height: 1
                     y: parent.index >= 2 ? parent.height - 1 : 0
                     color: Theme.primary

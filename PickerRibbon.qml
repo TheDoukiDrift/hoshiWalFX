@@ -15,12 +15,12 @@ Item {
     readonly property bool deck: style === "deck"
     readonly property bool cinema: style === "cinema"
     readonly property int focusIndex: picker.index
-    readonly property int limit: slant ? 15 : deck ? 7 : 9
+    readonly property int limit: slant ? 11 : deck ? 7 : 9
     readonly property int count: Math.min(limit, picker.files.length)
     readonly property real cardHeight: Math.min(height * (cinema ? 0.16 : slant ? 0.515 : deck ? 0.72 : 0.64) * picker.zoom,
                                                width * (cinema ? 0.083 : vinyl ? 0.44 : deck ? 0.46 : 0.32))
     readonly property real expanded: cardHeight * (vinyl ? 1 : cover ? 1.28 : 16/9)
-    readonly property real narrow: (width - expanded) / 14
+    readonly property real narrow: (width - expanded) / Math.max(1, limit - 1)
     readonly property real pitch: cinema ? expanded + 1 : vinyl ? expanded * 0.54 : expanded * 0.34
     property bool dragging: false
     property int dragSteps: 0
@@ -163,6 +163,7 @@ Item {
                     Rectangle {
                         required property int index
                         x: index * 18 + 5
+                        visible: Math.abs(x + width / 2 - film.width / 2) > 34
                         anchors.verticalCenter: parent.verticalCenter
                         width: 6
                         height: 9

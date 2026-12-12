@@ -48,6 +48,12 @@ test("gallery supports one-pixel gutters without changing aspect ratios", () => 
     assert.equal(row.cells[1].x, 101);
 });
 
+test("gallery folder count follows the filtered results", () => {
+    assert.equal(picker.folderCount([]), 0);
+    assert.equal(picker.folderCount(["/a/one.jpg", "/a/two.jpg"]), 1);
+    assert.equal(picker.folderCount(["/a/one.jpg", "/b/three.jpg"]), 2);
+});
+
 test("a movement beyond the threshold counts as a drag, a wobble does not", () => {
     assert.equal(picker.isDrag(3, 2), false);
     assert.equal(picker.isDrag(0, 8), false);
