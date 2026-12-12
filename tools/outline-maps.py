@@ -12,15 +12,16 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 from PIL import Image
 
-MAP_VERSION = b"hoshi-outline-1\0"
+MAP_VERSION = b"hoshi-outline-2\0"
+LEGACY_VERSION = b"hoshi-outline-1\0"
 FIELD_MAX = 1280
 SD_RANGE = 16.0
 SUFFIXES = {".avif", ".bmp", ".heic", ".heif", ".jpeg", ".jpg",
             ".jxl", ".png", ".tif", ".tiff", ".webp"}
 
 
-def fingerprint(path):
-    digest = hashlib.sha256(MAP_VERSION)
+def fingerprint(path, version=MAP_VERSION):
+    digest = hashlib.sha256(version)
     with path.open("rb") as source:
         while chunk := source.read(1024 * 1024):
             digest.update(chunk)
@@ -91,7 +92,9 @@ def make_maps(mask, seed):
     field[..., 1] = (inner * 255).astype(np.uint8)
     field[..., 2] = np.clip(np.rint((signed + SD_RANGE) * 255 / (2 * SD_RANGE)), 0, 255)
     line = np.zeros_like(field)
-    line[..., 0][near] = np.where(phases < 0, 0, np.clip(phases * 255, 1, 255)).astype(np.uint8)
+    packed = np.where(phases < 0, 0, np.clip(np.rint(phases * 65534) + 1, 1, 65535)).astype(np.uint16)
+    field[..., 0][near] = packed >> 8
+    line[..., 0][near] = packed & 255
     smooth = np.clip(np.rint(cv2.GaussianBlur(order, (0, 0), 4.0) * 65535), 0, 65535).astype(np.uint16)
     line[..., 1], line[..., 2] = smooth >> 8, smooth & 255
     return field, line
@@ -166,11 +169,15 @@ def warm(paths, cache, model):
         try:
             key = fingerprint(path)
             cached = lookup(cache, key)
+            if cached is None and cache.name == "maps-v2":
+                legacy = lookup(cache.parent / "maps-v1", fingerprint(path, LEGACY_VERSION))
+                if legacy is not None:
+                    emit("map", path=filename, version=1, **legacy)
         except OSError:
             failures += 1
             continue
         if cached is not None:
-            emit("map", path=filename, **cached)
+            emit("map", path=filename, version=2, **cached)
         else:
             waiting.setdefault(key, []).append(path)
     if not waiting:
@@ -190,7 +197,7 @@ def warm(paths, cache, model):
             record = lookup(cache, key)
             for candidate in matching:
                 if fingerprint(candidate) == key:
-                    emit("map", path=str(candidate), **record)
+                    emit("map", path=str(candidate), version=2, **record)
         except (OSError, ValueError) as error:
             failures += 1
             print(f"{path.name}: {error}", file=sys.stderr)
@@ -200,7 +207,7 @@ def warm(paths, cache, model):
 
 
 if __name__ == "__main__":
-    cache = Path(sys.argv[1]) / "maps-v1"
+    cache = Path(sys.argv[1]) / "maps-v2"
     cache.mkdir(parents=True, exist_ok=True)
     with (cache / "worker.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

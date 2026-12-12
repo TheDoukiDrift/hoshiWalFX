@@ -22,15 +22,17 @@ class AssetsTest(unittest.TestCase):
         )
         self.assertTrue(source.with_suffix(".frag.qsb").is_file(), "missing baked shader")
 
-    def test_shader_accepts_two_images_and_two_packed_maps(self):
-        source = ROOT / "shaders/contagion.frag"
-        self.assertTrue(source.is_file(), "missing Contagion fragment source")
-        glsl = source.read_text()
-        self.assertEqual(
-            re.findall(r"binding = (\d+)\) uniform sampler2D (\w+)", glsl),
-            [("1", "oldTex"), ("2", "newTex"), ("3", "fieldTex"), ("4", "lineTex")],
-        )
-        self.assertTrue(source.with_suffix(".frag.qsb").is_file(), "missing baked shader")
+    def test_all_shaders_have_standard_texture_bindings_and_baked_assets(self):
+        sources = list((ROOT / "shaders").glob("*.frag"))
+        self.assertTrue(sources, "missing shader sources")
+        for source in sources:
+            with self.subTest(shader=source.name):
+                glsl = source.read_text()
+                self.assertEqual(
+                    re.findall(r"binding = (\d+)\) uniform sampler2D (\w+)", glsl),
+                    [("1", "oldTex"), ("2", "newTex"), ("3", "fieldTex"), ("4", "lineTex")],
+                )
+                self.assertTrue(source.with_suffix(".frag.qsb").is_file(), "missing baked shader")
 
     def test_shipped_maps_are_reproducible_opaque_packed_rgb(self):
         builder = ROOT / "tools/build-assets.py"

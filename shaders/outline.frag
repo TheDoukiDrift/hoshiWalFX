@@ -13,6 +13,7 @@ layout(std140, binding = 0) uniform buf {
     float fw;
     float lw;
     float lh;
+    float mapVersion;
     vec4 cropOld;
     vec4 cropNew;
     vec4 ink;
@@ -64,7 +65,7 @@ void main() {
     vec4 matte = vec4(mix(vec3(luminance), ink.rgb, 0.12) * 0.35, old.a);
     vec2 grid = vec2(sw, sh) / 4.0;
     vec2 cell = (floor(uv * grid) + 0.5) / grid;
-    float innerP = ease((t - 0.28) / 0.34) * 1.08 - 0.04;
+    float innerP = ease((t - 0.28) / 0.34) * 1.16 - 0.04;
     float outerP = ease((t - 0.55) / 0.40) * 1.02 - 0.01;
     float fill = 1.0 - smoothstep(innerP - 0.02, innerP + 0.02, field.g + 0.05 * (1.0 - uv.y));
     vec4 subjectBase = mix(stage, matte, ease((t - 0.08) / 0.12));
@@ -74,9 +75,14 @@ void main() {
     vec4 color = mix(background, subject, inside);
 
     float draw = ease((t - 0.14) / 0.20);
-    float contour = texture(lineTex, newUv(uv, subjectZoom)).r;
+    vec2 phaseUv = newUv(uv, subjectZoom);
+    vec2 phasePixel = (floor(phaseUv * vec2(lw, lh)) + 0.5) / vec2(lw, lh);
+    float low = texture(lineTex, phasePixel).r;
+    float high = texture(fieldTex, phasePixel).r;
+    float packed = floor(high * 255.0 + 0.5) * 256.0 + floor(low * 255.0 + 0.5);
+    float contour = mapVersion >= 2.0 ? max(0.0, (packed - 1.0) / 65534.0) : low;
     float fade = 1.0 - ease((t - 0.55) / 0.17);
-    if (contour > 0.0 && contour <= draw && fade > 0.0) {
+    if ((mapVersion >= 2.0 ? packed > 0.0 : low > 0.0) && contour <= draw && fade > 0.0) {
         float head = abs(contour - draw);
         float taper = 1.0 - 0.6 * smoothstep(draw - 0.05, draw, contour);
         float width = max(1.2, sh * 0.00075) * taper;

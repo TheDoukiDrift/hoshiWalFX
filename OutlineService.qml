@@ -210,7 +210,11 @@ Singleton {
                         const field = Transition.imageUrl(result.field, true);
                         const line = Transition.imageUrl(result.line, true);
                         if (field && line)
-                            root.maps = Object.assign({}, root.maps, {[key]: {field, line}});
+                            root.maps = Object.assign({}, root.maps, {[key]: {field, line, version: result.version ?? 1}});
+                    } else if (result.version === 2) {
+                        const updated = Object.assign({}, root.maps);
+                        delete updated[key];
+                        root.maps = updated;
                     }
                     root.known[key] = true;
                 } else if (result.event === "done") {

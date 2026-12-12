@@ -196,6 +196,7 @@ Item {
         property real lh: Math.max(lineImage.implicitHeight, 1)
         property real glow: 1
         property real seed: root.sparkSeed
+        property real mapVersion: root.activeOutline?.version ?? 1
         property vector4d cropOld: root.crop(root.frontImage)
         property vector4d cropNew: root.crop(root.incomingImage)
         property color ember: root.transitionAccent

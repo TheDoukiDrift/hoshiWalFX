@@ -18,6 +18,19 @@ class OutlineMapsTest(unittest.TestCase):
         self.assertTrue(file.is_file(), "missing Outline map worker")
         return runpy.run_path(str(file))
 
+    def test_v2_encodes_16_bit_phase_without_reusing_v1_fingerprints(self):
+        worker = self.worker()
+        self.assertEqual(worker["MAP_VERSION"], b"hoshi-outline-2\0")
+        mask = Image.new("L", (640, 480))
+        ImageDraw.Draw(mask).ellipse((100, 40, 540, 440), fill=255)
+        field, line = worker["make_maps"](np.asarray(mask, dtype=np.float32) / 255, 7)
+        phase = field[..., 0].astype(np.uint16) * 256 + line[..., 0]
+        self.assertGreater(len(np.unique(phase[phase > 0])), 256)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "wall.png"
+            path.write_bytes(b"wall")
+            self.assertNotEqual(worker["fingerprint"](path), worker["fingerprint"](path, b"hoshi-outline-1\0"))
+
     def test_maps_encode_contour_fill_and_outside(self):
         worker = self.worker()
         mask = Image.new("L", (160, 120))
@@ -62,6 +75,26 @@ class OutlineMapsTest(unittest.TestCase):
             cache = Path(directory)
             worker["publish"](cache, "no-subject", None)
             self.assertEqual(worker["lookup"](cache, "no-subject"), {"status": "no-subject"})
+
+    def test_existing_v1_map_is_available_while_v2_is_generated(self):
+        worker = self.worker()
+        warm = worker["warm"]
+        warm.__globals__["Segmenter"] = lambda path: lambda image: np.zeros(image.size[::-1], np.float32)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            old, new = root / "maps-v1", root / "maps-v2"
+            old.mkdir()
+            new.mkdir()
+            path = root / "wall.png"
+            Image.new("RGB", (32, 32)).save(path)
+            field = np.zeros((32, 32, 3), dtype=np.uint8)
+            worker["publish"](old, worker["fingerprint"](path, worker["LEGACY_VERSION"]), (field, field))
+            capture = io.StringIO()
+            with contextlib.redirect_stdout(capture):
+                warm([str(path)], new, root / "unused.onnx")
+            maps = [json.loads(row) for row in capture.getvalue().splitlines() if json.loads(row)["event"] == "map"]
+            self.assertEqual([event["version"] for event in maps], [1, 2])
+            self.assertEqual([event["status"] for event in maps], ["ready", "no-subject"])
 
     def test_progress_counts_new_images_but_not_cached_ones(self):
         worker = self.worker()
