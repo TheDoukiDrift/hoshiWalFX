@@ -77,12 +77,12 @@ Item {
             width: tile.width
             height: tile.height
         }
-        // The record lives behind the selected sleeve: it peeks through the
-        // cut corner and spins while the name passes the exposed strip.
+        // The record lives behind its sleeve: opaque sleeves hide all but a
+        // sliver, until the chosen sleeve shifts away and the record spins.
         Item {
             id: vinylRecord
             objectName: "vinyl-record"
-            visible: tile.vinylOut
+            visible: tile.vinyl
             width: tile.vinylDisc
             height: width
             x: tile.width - width * (tile.vinylOut ? 0.82 : 0.92)

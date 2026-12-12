@@ -106,14 +106,17 @@ Item {
                 readonly property int length: Math.max(1, film.picker.files.length)
                 readonly property int fileIndex: ((film.focusIndex + turn - film.destination) % length + length) % length
                 readonly property bool chosen: fileIndex === film.focusIndex
+                readonly property real centerLift: Math.max(0, 1 - depth)
                 readonly property real side: Math.max(-1, Math.min(1, slot))
                 readonly property real offsetX: film.deck ? slot * width * 0.058
                     : film.cover ? side * width * 0.52 + slot * Math.min(film.pitch, film.width * 0.116)
+                    : film.vinyl ? slot * film.pitch - centerLift * width * 0.07
                     : slot * film.pitch
                 width: film.slant ? film.edge(slot + 0.5) - film.edge(slot - 0.5) : film.expanded
                 height: film.cardHeight
                 x: film.slant ? film.edge(slot - 0.5) : (film.width - width)/2 + offsetX
-                y: film.deck ? -depth * height * 0.07 : film.vinyl ? Math.min(1, depth) * height * 0.09 - 24 : 0
+                y: film.deck ? -depth * height * 0.07
+                    : film.vinyl ? slot * height * 0.11 + centerLift * height * 0.07 : 0
                 z: 10 - depth
                 scale: film.cinema || film.slant ? 1 : 1 - Math.min(depth, 4) * (film.vinyl ? 0.111 : 0.064)
                 opacity: film.vinyl ? 1

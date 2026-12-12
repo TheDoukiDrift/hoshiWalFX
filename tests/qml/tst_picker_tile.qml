@@ -46,7 +46,7 @@ TestCase {
         tile.caption = "sakura.jpg";
         const record = findChild(tile, "vinyl-record");
         verify(record.width > tile.width * 0.75, "vinyl needs a record");
-        verify(!tile.vinylOut, "unselected sleeves must hide their records");
+        verify(!tile.vinylOut, "unselected records must stay tucked behind their sleeves");
         verify(record.x + record.width > tile.width, "record should peek past the right edge");
         verify(record.y < 0, "record should peek above the sleeve");
         const stamp = findChild(tile, "vinyl-stamp");
