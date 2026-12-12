@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 — unreleased
+
+- Avoid loading full-resolution Coverflow reflections in other layouts and size visible reflections to their display.
+- Keep the cached poster visible while browsing quickly; start muted video playback after the selection settles.
+
 ## 0.9.0 — unreleased
 
 - Replaced the picker’s top bar and layout rail with one compact DMS-themed bottom bar, including filter and layout popovers.

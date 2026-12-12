@@ -80,7 +80,13 @@ PanelWindow {
     onFilesChanged: cycle = []
     readonly property int index: files.length ? Math.max(0, files.indexOf(choice)) : -1
     readonly property string selected: files[index] ?? ""
-    readonly property string clipUrl: setting("pickerAutoplay", true) && VideoWallpaperService.isVideo(selected) ? urlFor(selected) : ""
+    readonly property string clipUrl: videoGate.activeClip
+    PickerVideoGate {
+        id: videoGate
+        clip: root.setting("pickerAutoplay", true) && VideoWallpaperService.isVideo(root.selected)
+            ? root.urlFor(root.selected) : ""
+        fullscreen: root.preview
+    }
     readonly property bool locked: IdleService.isShellLocked
     onLockedChanged: if (locked) dismiss()
     Component.onCompleted: {

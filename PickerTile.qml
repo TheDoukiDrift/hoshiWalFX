@@ -43,8 +43,10 @@ Item {
             Image {
                 width: parent.width
                 height: tile.height
-                source: tile.imageUrl
+                source: tile.mode === "coverflow" ? tile.imageUrl : ""
                 asynchronous: true
+                sourceSize.width: Math.max(1, Math.ceil(width * 1.5))
+                sourceSize.height: Math.max(1, Math.ceil(height * 1.5))
                 opacity: 0.1
                 fillMode: Image.PreserveAspectCrop
                 transform: Scale { origin.y: tile.height / 2; yScale: -1 }
@@ -89,6 +91,8 @@ Item {
                 source: tile.imageUrl
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                sourceSize.width: Math.max(1, Math.ceil(width * 1.5))
+                sourceSize.height: Math.max(1, Math.ceil(height * 1.5))
                 layer.enabled: true
                 layer.effect: MultiEffect { maskEnabled: true; maskSource: recordLabel }
                 Rectangle {

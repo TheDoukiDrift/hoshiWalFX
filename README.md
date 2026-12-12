@@ -50,6 +50,8 @@ The compact bottom bar contains the filename, favorite, layout menu, preview and
 
 Use the filter menu for favorites or recent changes, including changes made outside the picker. These lists are stored locally in DMS plugin state; history keeps up to 50 distinct paths. Folder, media and sort rows cycle their options. With per-monitor wallpapers enabled, use the monitor row to change the target. Selected video playback uses Qt Multimedia. Transitions and comparisons use still frames; an unavailable Outline map falls back to Contagion.
 
+To keep browsing responsive, a selected video's still poster is shown first and muted playback starts after the selection has stayed on it for half a second. Fullscreen preview starts without this delay. DMS caches extracted video posters under `${XDG_CACHE_HOME:-$HOME/.cache}/dms/video-wallpaper`; image tiles use Qt's in-memory image cache rather than a separate persistent thumbnail cache.
+
 ## Choose a transition
 
 The transition setting applies to all monitors. **Contagion**, **Dissolve**, **Push**, **Dither**, **Scan** and **Luma** work without silhouette maps. **Outline**, **Hold**, **Trace** and **Depth** use maps prepared by Outline setup. If a map is unavailable or invalid, Outline and Trace fall back to Contagion; Hold and Depth fall back to Dissolve. Existing transition settings remain unchanged.

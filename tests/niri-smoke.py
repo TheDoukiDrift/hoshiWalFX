@@ -400,9 +400,18 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subjec
                     wait_for(opened, ui)
                     time.sleep(.4)
                     keys("-k", "slash", "blue loop")
+                    wait_for(lambda: sample(True)[BLUE] > .005, ui)
                     time.sleep(1)
                     sample()
                     shutil.copy(work / "frame.png", work / "preview.png")
+                    with Image.open(work / "preview.png") as img:
+                        w, h = img.size
+                        box = (w * 47 // 100, h * 47 // 100, w * 53 // 100, h * 53 // 100)
+                        first_frame = img.convert("RGB").crop(box).tobytes()
+                    time.sleep(.6)
+                    sample()
+                    with Image.open(work / "frame.png") as img:
+                        assert img.convert("RGB").crop(box).tobytes() != first_frame, "selected video preview did not play"
                     keys("-k", "Escape")
                     wait_for(lambda: not opened(), ui)
                     toggle()
