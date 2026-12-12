@@ -64,6 +64,17 @@ PluginSettings {
         current: Picker.view(SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "deck"))
         onChosen: key => root.saveValue("pickerView", key)
     }
+    StyledText {
+        text: qsTr("Experimental layouts")
+        color: Theme.surfaceVariantText
+        font.bold: true
+    }
+    PickerStyles {
+        width: parent ? parent.width : 0
+        modes: Picker.experimentalViews
+        current: Picker.view(SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "deck"))
+        onChosen: key => root.saveValue("pickerView", key)
+    }
     SliderSetting {
         settingKey: "pickerDim"
         label: qsTr("Background dimming")

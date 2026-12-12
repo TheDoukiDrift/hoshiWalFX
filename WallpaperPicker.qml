@@ -21,7 +21,7 @@ PanelWindow {
 
     function setting(key, fallback) { return SettingsData.getPluginSetting("hoshiWalFX", key, fallback); }
     readonly property string view: Picker.view(setting("pickerView", "deck"))
-    readonly property bool gallery: view === "grid" || view === "hex"
+    readonly property bool gallery: view === "grid"
     readonly property real zoom: setting("pickerScale", 100)/100
     readonly property int speed: setting("pickerSpeed", 100)
     readonly property int motion: speed > 0 ? Math.round(23000/speed) : 0
@@ -149,7 +149,7 @@ PanelWindow {
     function urlFor(path) { return path ? "file://" + path.split("/").map(encodeURIComponent).join("/") : ""; }
     function poster(path) { return urlFor(VideoWallpaperService.imageFor(path)); }
     function nextView() {
-        const next = Picker.views[(Picker.views.indexOf(view) + 1) % Picker.views.length];
+        const next = Picker.nextView(view);
         SettingsData.setPluginSetting("hoshiWalFX", "pickerView", next);
         panel.forceActiveFocus();
     }

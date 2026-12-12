@@ -36,7 +36,7 @@ WallFxDaemon {
         }
         function choose(key: string): string {
             for (const widget of options.item.form.content) {
-                if (widget instanceof PickerStyles) {
+                if (widget instanceof PickerStyles && widget.modes.includes(key)) {
                     widget.chosen(key);
                     options.active = false;
                     return SettingsData.getPluginSetting("hoshiWalFX", "pickerView", "");

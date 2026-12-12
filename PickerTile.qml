@@ -25,7 +25,6 @@ Item {
     property real pressX: 0
     property real pressY: 0
     readonly property bool vinyl: mode === "vinyl"
-    readonly property bool masked: mode === "hex"
     readonly property real shear: slantWidth ? 0.055 : 0
     transform: Matrix4x4 {
         matrix: Qt.matrix4x4(1, -tile.shear, 0, tile.height * tile.shear / 2,
@@ -114,53 +113,21 @@ Item {
             }
             }
         }
-        Canvas {
-            id: shape
-            anchors.fill: parent
-            visible: false
-            layer.enabled: tile.masked
-            property string mode: tile.mode
-            onModeChanged: requestPaint()
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.reset();
-                ctx.beginPath();
-                if (mode === "hex") {
-                    ctx.moveTo(width/2, 0);
-                    ctx.lineTo(width, height/4);
-                    ctx.lineTo(width, 3*height/4);
-                    ctx.lineTo(width/2, height);
-                    ctx.lineTo(0, 3*height/4);
-                    ctx.lineTo(0, height/4);
-                } else if (mode === "vinyl") {
-                    ctx.arc(width/2, height/2, Math.min(width, height)/2, 0, Math.PI*2);
-                } else {
-                    ctx.rect(0, 0, width, height);
-                }
-                ctx.closePath();
-                ctx.fillStyle = "white";
-                ctx.fill();
-            }
-        }
         Rectangle {
             anchors.fill: parent
             color: tile.mode === "deck" ? (tile.selected ? Archive.paper : Archive.stone)
-                : tile.mode === "grid" && tile.selected ? Archive.paper : tile.vinyl || tile.mode === "hex" ? Archive.stone : "transparent"
+                : tile.mode === "grid" && tile.selected ? Archive.paper : tile.vinyl ? Archive.stone : "transparent"
             border.width: tile.mode === "deck" || tile.vinyl || tile.selected ? 1 : 0
             border.color: tile.selected ? Theme.primary : Archive.hairline
-            layer.enabled: tile.masked
-            layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
         }
         Rectangle {
             id: disc
             anchors.fill: parent
-            anchors.margins: tile.mode === "deck" ? 8 : tile.vinyl ? 8 : tile.mode === "hex" ? 3
+            anchors.margins: tile.mode === "deck" ? 8 : tile.vinyl ? 8
                 : tile.mode === "grid" && tile.selected ? 6 : tile.selected ? 2 : hit.containsMouse ? 1 : 0
             anchors.bottomMargin: tile.mode === "deck" ? 22 : anchors.margins
             clip: true
             color: "#181b21"
-            layer.enabled: tile.masked
-            layer.effect: MultiEffect { maskEnabled: true; maskSource: shape }
             Image {
                 id: artwork
                 anchors.centerIn: parent
@@ -183,46 +150,6 @@ Item {
                 }
             }
         }
-        Canvas {
-            id: hexOutline
-            anchors.fill: parent
-            visible: tile.mode === "hex"
-            property bool chosen: tile.selected
-            property color focusColor: Theme.primary
-            onChosenChanged: requestPaint()
-            onFocusColorChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.reset();
-                ctx.beginPath();
-                ctx.moveTo(width / 2, 1.5);
-                ctx.lineTo(width - 1.5, height / 4);
-                ctx.lineTo(width - 1.5, height * 3 / 4);
-                ctx.lineTo(width / 2, height - 1.5);
-                ctx.lineTo(1.5, height * 3 / 4);
-                ctx.lineTo(1.5, height / 4);
-                ctx.closePath();
-                ctx.lineWidth = chosen ? 2 : 1;
-                ctx.strokeStyle = chosen ? focusColor : Archive.hairline;
-                ctx.stroke();
-            }
-        }
-        Rectangle {
-            visible: tile.mode === "hex" && tile.selected
-            width: 34; height: 16
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            color: Theme.primary
-            Text {
-                anchors.centerIn: parent
-                text: tile.indexLabel
-                font.family: Archive.mono
-                font.pixelSize: 9
-                color: Theme.primaryText
-            }
-        }
         Rectangle {
             visible: tile.mode === "grid" && tile.selected
             anchors.left: parent.left
@@ -232,6 +159,27 @@ Item {
             height: 18
             color: "#e62E3440"
             Text {
+                anchors.fill: parent
+                anchors.leftMargin: 5
+                anchors.rightMargin: 5
+                verticalAlignment: Text.AlignVCenter
+                text: tile.indexLabel + "  " + tile.caption
+                font.family: Archive.mono
+                font.pixelSize: 10
+                color: Archive.ink
+                elide: Text.ElideMiddle
+            }
+        }
+        Rectangle {
+            visible: tile.selected && (tile.mode === "vinyl" || tile.mode === "coverflow")
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.margins: 8
+            width: Math.min(parent.width - 16, Math.max(50, label.implicitWidth + 10))
+            height: 18
+            color: "#e62E3440"
+            Text {
+                id: label
                 anchors.fill: parent
                 anchors.leftMargin: 5
                 anchors.rightMargin: 5
@@ -295,15 +243,6 @@ Item {
         MouseArea {
             id: hit
             anchors.fill: parent
-            containmentMask: QtObject {
-                function contains(point: point): bool {
-                    const x = point.x / hit.width;
-                    const y = point.y / hit.height;
-                    if (tile.mode === "hex")
-                        return Math.abs(y - 0.5) + Math.abs(x - 0.5) / 2 <= 0.5;
-                    return true;
-                }
-            }
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {

@@ -284,7 +284,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
             Repeater {
-                model: Picker.views
+                model: Picker.mainViews
                 Rectangle {
                     required property int index
                     required property string modelData

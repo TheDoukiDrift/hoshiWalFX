@@ -5,6 +5,7 @@
 - Added Dissolve, Push, Dither, Scan and Luma transitions, plus map-assisted Hold, Trace and Depth with explicit fallbacks.
 - Updated Outline with a matte silhouette, tapered ink line, pen head and revised timing. New maps encode contour phase with 16-bit precision; existing v1 maps remain available while v2 maps are generated.
 - Refreshed the picker around a photo-archive theme with flat controls, a layout rail, larger labeled Deck prints, film gates and a contact-sheet Gallery. New installations start in Deck with stronger dimming; existing settings are preserved.
+- Tab cycles Deck, Gallery, Slant and Cinema. Coverflow and Vinyl are experimental settings; the removed Honeycomb layout falls back to Deck.
 
 ## 0.8.1 — planned patch
 

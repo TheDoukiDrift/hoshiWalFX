@@ -5,10 +5,19 @@ const vm = require("node:vm");
 const picker = {};
 vm.runInNewContext(readFileSync(`${__dirname}/../PickerState.js`, "utf8").replace(/^\.pragma library$/m, ""), picker);
 
-test("saved layouts survive upgrades and unknown values open Slant", () => {
-    for (const key of ["vinyl", "hex", "grid", "slant"])
+test("saved layouts survive upgrades and removed Honeycomb migrates to Deck", () => {
+    for (const key of ["vinyl", "grid", "slant", "deck", "cinema", "coverflow"])
         assert.equal(picker.view(key), key);
-    assert.equal(picker.view("?"), "slant");
+    assert.equal(picker.view("hex"), "deck");
+    assert.equal(picker.view("?"), "deck");
+});
+
+test("Tab cycles only the four primary layouts", () => {
+    assert.equal(picker.nextView("deck"), "grid");
+    assert.equal(picker.nextView("grid"), "slant");
+    assert.equal(picker.nextView("slant"), "cinema");
+    assert.equal(picker.nextView("cinema"), "deck");
+    assert.equal(picker.nextView("vinyl"), "deck");
 });
 
 test("shuffle handles short lists and visits each unique result before repeating", () => {
@@ -33,16 +42,16 @@ test("history promotes a duplicate and evicts the oldest entry at 50", () => {
 });
 
 test("gallery keeps portrait and landscape proportions and handles unknown sizes", () => {
-    const rows = picker.rows([0.5, 1.5, 0], 206, 100, false);
+    const rows = picker.rows([0.5, 1.5, 0], 206, 100);
     assert.equal(rows[0].cells.length, 2);
     assert.equal(rows[0].cells[0].width, 50);
     assert.equal(rows[0].cells[1].width, 150);
     assert.equal(rows[1].cells[0].width, 100 * (16 / 9));
-    assert.equal(picker.rows([], 0, 100, true).length, 0);
+    assert.equal(picker.rows([], 0, 100).length, 0);
 });
 
 test("gallery supports one-pixel gutters without changing aspect ratios", () => {
-    const row = picker.rows([1, 1], 201, 100, false, 1)[0];
+    const row = picker.rows([1, 1], 201, 100, 1)[0];
     assert.equal(row.cells.length, 2);
     assert.equal(row.cells[0].width, 100);
     assert.equal(row.cells[1].x, 101);

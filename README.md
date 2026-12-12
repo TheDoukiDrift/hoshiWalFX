@@ -32,12 +32,12 @@ Configure wallpaper folders in DMS. Bind `dms ipc call hoshiWalFX toggle` to a s
 Mod+R repeat=false { spawn "dms" "ipc" "call" "hoshiWalFX" "toggle"; }
 ```
 
-Choose a style in **DMS Settings → Plugins → HoshiWalFX → Wallpaper picker**. The seven miniatures select Slant, Gallery, Honeycomb, Vinyl, Coverflow, Deck or Cinema. New installations start with Deck; the overlay remembers an existing view. Adjust background dimming, thumbnail scale, animation speed (zero for still layouts) and muted video autoplay here.
+Choose a style in **DMS Settings → Plugins → HoshiWalFX → Wallpaper picker**. Deck, Gallery, Slant and Cinema are the main layouts; Coverflow and Vinyl are available separately as experimental layouts. New installations start with Deck; the overlay remembers an existing view. The removed Honeycomb layout falls back to Deck. Adjust background dimming, thumbnail scale, animation speed (zero for still layouts) and muted video autoplay here.
 
 | Input | Action |
 |---|---|
 | Arrows, wheel, drag, click | Browse |
-| Tab | Next layout |
+| Tab | Next main layout: Deck → Gallery → Slant → Cinema |
 | Type or `/` | Search by filename; Down leaves the search field |
 | Right-click, Ctrl+F or move to the bottom edge | Show filters and actions |
 | Ctrl+D / Ctrl+R | Toggle favorite / shuffle filtered results without repeats |
@@ -86,6 +86,6 @@ Add `--subject-modes` to that command to exercise Hold, Trace and Depth with a p
 
 Pass `--video` instead to test all three video handoffs. This test needs FFmpeg to build local clips and to let DMS generate their posters.
 
-Use `--picker` with `wtype` for all seven layouts, settings, search, history, favorites, dragging via Niri's virtual pointer protocol, comparison and transition preview. Add `--video` for video fixtures.
+Use `--picker` with `wtype` for the four main layouts, settings, search, history, favorites, dragging via Niri's virtual pointer protocol, comparison and transition preview. Add `--video` for video fixtures. `--showcase` captures all six layouts, including the experimental ones.
 
 See [NOTICE](NOTICE) for upstream attribution and [LICENSE](LICENSE) for GPL-3.0.

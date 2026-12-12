@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 .pragma library
 
-const views = ["slant", "grid", "hex", "vinyl", "coverflow", "deck", "cinema"];
-const names = ["Slant", "Gallery", "Honeycomb", "Vinyl", "Coverflow", "Deck", "Cinema"];
+const mainViews = ["deck", "grid", "slant", "cinema"];
+const experimentalViews = ["coverflow", "vinyl"];
+const views = mainViews.concat(experimentalViews);
+const names = ["Deck", "Gallery", "Slant", "Cinema", "Coverflow", "Vinyl"];
 
 function view(key) {
-    return views.includes(key) ? key : "slant";
+    return views.includes(key) ? key : "deck";
+}
+
+function nextView(key) {
+    return mainViews[(mainViews.indexOf(key) + 1) % mainViews.length];
 }
 
 function printJitter(path) {
@@ -34,12 +40,10 @@ function remember(paths, path, limit) {
     return [path, ...paths.filter(p => p !== path)].slice(0, limit);
 }
 
-function rows(ratios, width, target, hex, gap = 6) {
+function rows(ratios, width, target, gap = 6) {
     const result = [];
     if (width <= 0)
         return result;
-    const columns = Math.max(1, Math.floor(width / target));
-    const pitch = width / (columns + 0.5);
     for (let start = 0; start < ratios.length;) {
         let sum = 0;
         const cells = [];
@@ -48,14 +52,13 @@ function rows(ratios, width, target, hex, gap = 6) {
             const ratio = ratios[index] || 16/9;
             cells.push({index, ratio});
             sum += ratio;
-        } while (start + cells.length < ratios.length &&
-                 (hex ? cells.length < columns : sum * target + gap * (cells.length - 1) < width));
+        } while (start + cells.length < ratios.length && sum * target + gap * (cells.length - 1) < width);
         const room = width - gap * (cells.length - 1);
-        const height = hex ? pitch * Math.sqrt(3) / 2 : Math.min(target, room / sum);
-        let x = hex && result.length % 2 ? pitch / 2 : 0;
+        const height = Math.min(target, room / sum);
+        let x = 0;
         for (const cell of cells) {
             cell.x = x;
-            cell.width = hex ? pitch - 6 : cell.ratio * height;
+            cell.width = cell.ratio * height;
             x += cell.width + gap;
         }
         result.push({start, cells, height});

@@ -7,11 +7,12 @@ import "PickerState.js" as Picker
 Grid {
     id: styles
     required property string current
+    property var modes: Picker.mainViews
     signal chosen(string key)
-    columns: Math.max(1, Math.min(7, Math.floor(width / 104)))
+    columns: Math.max(1, Math.min(modes.length, Math.floor(width / 104)))
     spacing: 6
     Repeater {
-        model: Picker.views
+        model: styles.modes
         Rectangle {
             id: option
             required property string modelData
@@ -53,11 +54,6 @@ Grid {
                     if (mode === "grid") {
                         box(6,5,21,17,.4); box(29,5,34,17,1); box(65,5,17,17,.5);
                         box(6,24,44,17,.7); box(52,24,30,17,.35);
-                    } else if (mode === "hex") {
-                        for (let i = -2; i <= 2; i++) {
-                            const x = 44 + i*16, y = 16 + Math.abs(i%2)*14;
-                            shape([x-9,y,x-5,y-8,x+5,y-8,x+9,y,x+5,y+8,x-5,y+8], i ? .45 : 1);
-                        }
                     } else if (mode === "vinyl") {
                         for (const i of [-1,1,0]) {
                             c.beginPath();
@@ -88,7 +84,7 @@ Grid {
                 id: label
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 57
-                text: Picker.names[option.index]
+                text: Picker.names[Picker.views.indexOf(option.modelData)]
                 font.pixelSize: 12
                 font.bold: option.checked
                 color: option.checked ? Theme.primary : Theme.surfaceText
