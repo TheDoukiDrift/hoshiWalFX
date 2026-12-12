@@ -17,6 +17,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 cropOld;
     vec4 cropNew;
     vec4 ink;
+    vec4 ember;
 };
 layout(binding = 1) uniform sampler2D oldTex;
 layout(binding = 2) uniform sampler2D newTex;
@@ -90,6 +91,8 @@ void main() {
         float coverage = (1.0 - smoothstep(width * 0.5 - pixel, width * 0.5 + pixel, abs(distancePx))) * grain;
         float pen = exp(-head / 0.015);
         coverage = clamp(coverage * (1.0 + 1.6 * pen), 0.0, 1.0);
+        float offsetStroke = 1.0 - smoothstep(width * 0.5 - pixel, width * 0.5 + pixel, abs(distancePx + 1.5));
+        color.rgb = mix(color.rgb, ember.rgb * color.a, offsetStroke * 0.22 * (1.0 - ease(t / 0.35)));
         color.rgb = mix(color.rgb, ink.rgb * color.a, coverage * 0.85 * fade);
     }
     fragColor = color * qt_Opacity;

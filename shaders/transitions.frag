@@ -55,7 +55,11 @@ void main() {
         float edge = 1.0 - p;
         bool incoming = uv.x >= edge;
         vec2 shift = incoming ? vec2(-edge, 0.0) : vec2(p * 0.65, 0.0);
-        color = incoming ? newAt(uv + shift) : oldAt(uv + shift);
+        vec2 blur = vec2(0.004 * sin(3.14159 * t), 0.0);
+        if (incoming)
+            color = newAt(uv + shift) * 0.5 + (newAt(uv + shift - blur) + newAt(uv + shift + blur)) * 0.25;
+        else
+            color = oldAt(uv + shift) * 0.5 + (oldAt(uv + shift - blur) + oldAt(uv + shift + blur)) * 0.25;
         color.rgb += color.a * ember.rgb * glow * 0.5 * exp(-abs(uv.x - edge) * sw / 2.0) * sin(3.14159 * t);
     } else if (mode == 3) {
         float threshold = bayer(floor(uv * vec2(sw, sh) / 3.0));
@@ -64,7 +68,13 @@ void main() {
     } else if (mode == 4) {
         float front = mix(-0.004, 1.004, p);
         float m = 1.0 - smoothstep(front - 0.004, front + 0.004, uv.y);
-        color = mix(oldAt(uv), newAt(uv), m);
+        float row = floor(uv.y * sh);
+        float jitter = sin(row * 12.9898 + params.y + t * 18.0) * 0.5 * sin(3.14159 * t) / sw;
+        vec2 oldPos = uv + vec2(jitter, 0.0);
+        vec4 old = oldAt(oldPos);
+        float smear = 0.18 * exp(-abs(uv.y - front) * sh / 20.0) * sin(3.14159 * t);
+        old = mix(old, oldAt(oldPos - vec2(0.0, 0.006)), smear);
+        color = mix(old, newAt(uv), m);
         float distance = abs(uv.y - front) * sh;
         color.rgb += color.a * glow * sin(3.14159 * t) * (vec3(0.8) * exp(-distance / 3.0) + ember.rgb * 0.4 * exp(-distance / 10.0));
     } else if (mode >= 6) {

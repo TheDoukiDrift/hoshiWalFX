@@ -199,7 +199,7 @@ Item {
         property real mapVersion: root.activeOutline?.version ?? 1
         property vector4d cropOld: root.crop(root.frontImage)
         property vector4d cropNew: root.crop(root.incomingImage)
-        property color ember: root.transitionAccent
+        property color ember: root.accent
         property color ink: root.transitionAccent
         property vector4d params: Qt.vector4d(root.activeMode.variant ?? 0, root.sparkSeed, 0, 0)
     }
