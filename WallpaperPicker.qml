@@ -91,6 +91,7 @@ PanelWindow {
         recent = PluginService.loadPluginState("hoshiWalFX", "recent", []);
         library.refCount++;
         panel.forceActiveFocus();
+        hud.show();
     }
     Component.onDestruction: library.refCount--
     Connections {
@@ -234,6 +235,7 @@ PanelWindow {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: event => {
                 if (swipe.consume) return;
+                if (hud.closePopover()) return;
                 if (root.audition) root.audition = false;
                 else if (event.button === Qt.RightButton) root.toggleControls();
                 else if (root.preview || root.controls) { root.browse(); root.preview = root.controls = false; }
@@ -284,12 +286,22 @@ PanelWindow {
             event.accepted = true;
             if (event.modifiers & Qt.ControlModifier) {
                 if (event.key === Qt.Key_U) root.clearQuery();
-                else if (event.key === Qt.Key_F) root.toggleControls();
+                else if (event.key === Qt.Key_F) hud.openFilters();
                 else if (event.key === Qt.Key_D) { root.favorite(); hud.show(); }
                 else if (event.key === Qt.Key_R) root.surprise();
                 else if (event.key === Qt.Key_P) root.previewEffect();
                 else event.accepted = false;
                 return;
+            }
+            if (hud.popover) {
+                if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                    hud.moveMenu(event.key === Qt.Key_Up ? -1 : 1);
+                    return;
+                }
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    hud.activateMenu();
+                    return;
+                }
             }
             switch (event.key) {
             case Qt.Key_Escape: root.dismiss(); break;

@@ -2,10 +2,11 @@
 import socket
 import struct
 import time
+from contextlib import contextmanager
 
 
-def drag(display, travel=-170, steps=7, y=500):
-    xs = [500 + round(travel * i / (steps - 1)) for i in range(steps)]
+@contextmanager
+def pointer(display):
     with socket.socket(socket.AF_UNIX) as sock:
         sock.settimeout(3)
         sock.connect(str(display))
@@ -29,6 +30,25 @@ def drag(display, travel=-170, steps=7, y=500):
         padded = interface.ljust((len(interface) + 3) & ~3, b"\0")
         send(2, 0, manager, len(interface), *struct.unpack(f"={len(padded)//4}I", padded), 1, 4)
         send(4, 0, 0, 5)  # default seat
+        yield send
+
+
+def point(display, x, y, click=False):
+    with pointer(display) as send:
+        send(5, 1, 0, x, y, 1000, 1000)
+        send(5, 4)
+        time.sleep(.15)
+        if click:
+            send(5, 2, 200, 0x110, 1)
+            send(5, 4)
+            send(5, 2, 230, 0x110, 0)
+            send(5, 4)
+            time.sleep(.15)
+
+
+def drag(display, travel=-170, steps=7, y=500):
+    xs = [500 + round(travel * i / (steps - 1)) for i in range(steps)]
+    with pointer(display) as send:
         for index, x in enumerate(xs):
             send(5, 1, index*30, x, y, 1000, 1000)
             if index in (1, len(xs) - 1):

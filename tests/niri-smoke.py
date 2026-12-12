@@ -27,7 +27,7 @@ def wait_for(probe, process, timeout=15):
     raise RuntimeError(f"timed out waiting for PID {process.pid}; exit={process.poll()}")
 
 
-def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subject_modes):
+def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subject_modes, light, still):
     runtime = work / "run"
     runtime.mkdir(mode=0o700)
     env = os.environ.copy()
@@ -78,10 +78,13 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subjec
     session = work / "state/dms/session.json"
     session.parent.mkdir()
     prefs = {"wallpaperPath": str(wallpapers / "from.png")}
+    if light:
+        prefs["isLightMode"] = True
     if picker:
         Image.new("RGB", (480, 720), GREEN).save(wallpapers / "forest.png")
         (conf.parent / "plugin_settings.json").write_text(json.dumps({
-            "hoshiWalFX": {"enabled": False, "transition": "outline", "pickerView": "deck"}
+            "hoshiWalFX": {"enabled": False, "transition": "outline", "pickerView": "deck",
+                           "pickerSpeed": 0 if still else 100}
         }))
         for i in range(40):
             Image.new("RGB", (320, 480) if i % 3 == 0 else (640, 360), (40 + 4*i, 150 - 3*i, 100 + 3*i)).save(wallpapers / f"scene {i:02}.png")
@@ -211,6 +214,7 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subjec
                 wait_for(lambda: sample(True)[RED] > .005, ui)
                 keys("forest")
                 wait_for(lambda: sample(True)[GREEN] > .005, ui)
+                shutil.copy(work / "frame.png", work / "query.png")
                 keys("-k", "Tab")
                 wait_for(lambda: json.loads((conf.parent / "plugin_settings.json").read_text())["hoshiWalFX"]["pickerView"] == "grid", ui)
                 keys("-k", "Tab", "-k", "Tab", "-k", "Tab")
@@ -223,6 +227,46 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subjec
                 assert json.loads(session.read_text())["wallpaperPath"].endswith("from.png"), "typing applied a wallpaper"
                 toggle()
                 wait_for(opened, ui)
+                wait_for(picker_at_rest, ui)
+                sample()
+                with Image.open(work / "frame.png") as img:
+                    pixel = img.convert("RGB").getpixel((img.width // 10, 48))
+                    assert 50 < pixel[0] < 100 and pixel[1] < 30, f"top bar still covers wallpaper: {pixel}"
+                    w, h = img.size
+                from virtual_pointer import point
+                display = runtime / env["WAYLAND_DISPLAY"]
+                px = lambda x: round(1000 * x / w)
+                py = lambda y: round(1000 * y / h)
+                bar_right = (w + min(w - 48, 780)) / 2
+                bar_top = h - 60
+                point(display, px(bar_right - 245), py(bar_top + 24))
+                point(display, px(bar_right - 245), py(bar_top + 24), click=True)
+                time.sleep(.3)
+                sample()
+                shutil.copy(work / "frame.png", work / "layouts.png")
+                point(display, px(bar_right - 180), py(bar_top - 8 - 251 + 8 + 4*38 + 9 + 18), click=True)
+                wait_for(lambda: json.loads((conf.parent / "plugin_settings.json").read_text())["hoshiWalFX"]["pickerView"] == "coverflow", ui)
+                keys("-k", "Tab")
+                wait_for(lambda: json.loads((conf.parent / "plugin_settings.json").read_text())["hoshiWalFX"]["pickerView"] == "deck", ui)
+                keys("-M", "ctrl", "f", "-m", "ctrl")
+                keys("-k", "Down", "-k", "Return")
+                wait_for(lambda: opened() and sample(True)[RED] < .005, ui, timeout=5)
+                keys("-k", "Return")
+                wait_for(lambda: sample(True)[RED] > .005, ui)
+                keys("-M", "ctrl", "f", "-m", "ctrl")
+                point(display, px(bar_right - 302), py(bar_top + 24))
+                point(display, px(bar_right - 302), py(bar_top + 24), click=True)
+                time.sleep(.3)
+                sample()
+                shutil.copy(work / "frame.png", work / "filters.png")
+                filter_y = bar_top - 8 - 204 + 8 + 18
+                point(display, px(bar_right - 180), py(filter_y), click=True)
+                wait_for(lambda: sample(True)[RED] < .005, ui)
+                point(display, px(100), py(150), click=True)
+                point(display, px(bar_right - 302), py(bar_top + 24), click=True)
+                point(display, px(bar_right - 180), py(filter_y), click=True)
+                wait_for(lambda: sample(True)[RED] > .005, ui)
+                point(display, px(100), py(150), click=True)
                 for mode in modes:
                     if mode != "deck":
                         keys("-k", "Tab")
@@ -491,6 +535,8 @@ if __name__ == "__main__":
     parser.add_argument("--picker", action="store_true", help="exercise the overlay with wtype")
     parser.add_argument("--showcase", type=Path, help="capture all six views using this wallpaper and its folder")
     parser.add_argument("--subject-modes", action="store_true", help="exercise Hold, Trace and Depth with prewarmed maps")
+    parser.add_argument("--light", action="store_true", help="start DMS with its light theme")
+    parser.add_argument("--still", action="store_true", help="disable picker motion")
     args = parser.parse_args()
     if args.video and args.outline_runtime:
         parser.error("--video and --outline-runtime are separate smoke scenarios")
@@ -499,4 +545,4 @@ if __name__ == "__main__":
     if args.subject_modes and (not args.outline_runtime or args.picker or args.video or args.showcase):
         parser.error("--subject-modes requires --outline-runtime and runs separately")
     main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime, args.video, args.picker,
-         args.showcase.resolve() if args.showcase else None, args.subject_modes)
+         args.showcase.resolve() if args.showcase else None, args.subject_modes, args.light, args.still)

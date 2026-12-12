@@ -4,24 +4,58 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.Common
+import qs.DCommon.Common
 import qs.DCommon.Widgets
 import "PickerState.js" as Picker
 import "TransitionState.js" as Transition
-import "PickerTheme.js" as Archive
 
 Item {
     id: hud
     required property var picker
-    property string hint: ""
-    readonly property bool compact: width < 720
-    readonly property bool held: topHover.hovered || bottomHover.hovered || railHover.hovered || picker.typing || picker.dragging
-    readonly property color accent: Theme.primary
-    readonly property real unit: compact ? 30 : 38
+    property string popover: ""
+    property int menuIndex: -1
+    readonly property bool filtersActive: picker.collection !== "all" || !!picker.folder || picker.kind !== 0 || picker.reverse
+        || SessionData.perMonitorWallpaper && picker.monitor !== picker.screen
+    readonly property bool held: barHover.hovered || popover !== "" || picker.typing || picker.dragging
+    readonly property int duration: Style.reduceMotion ? 0 : Math.min(150, picker.motion)
     readonly property string styleName: Picker.names[Picker.views.indexOf(picker.view)]
 
     function show() {
         picker.controls = true;
         if (!held) hideTimer.restart();
+    }
+    function openFilters() {
+        show();
+        popover = popover === "filters" ? "" : "filters";
+        menuIndex = -1;
+    }
+    function openLayouts() {
+        show();
+        popover = popover === "layouts" ? "" : "layouts";
+        menuIndex = -1;
+    }
+    function closePopover() {
+        if (!popover) return false;
+        popover = "";
+        menuIndex = -1;
+        return true;
+    }
+    function moveMenu(step) {
+        const rows = popover === "layouts" ? layoutRows : filterRows;
+        if (!rows.count) return;
+        let next = menuIndex < 0 ? (step > 0 ? 0 : rows.count - 1) : menuIndex;
+        for (let i = 0; i < rows.count; i++) {
+            if (menuIndex >= 0 || i > 0)
+                next = (next + step + rows.count) % rows.count;
+            if (rows.itemAt(next)?.visible) {
+                menuIndex = next;
+                return;
+            }
+        }
+    }
+    function activateMenu() {
+        const rows = popover === "layouts" ? layoutRows : filterRows;
+        if (menuIndex >= 0) rows.itemAt(menuIndex)?.activate();
     }
     onHeldChanged: {
         if (held) hideTimer.stop();
@@ -32,280 +66,417 @@ Item {
         interval: 2500
         onTriggered: if (!hud.held) hud.picker.controls = false
     }
-    component Capsule: Rectangle {
-        color: Archive.bg
-        border.color: Archive.hairline
-        radius: 0
+
+    // DMS buttons own their ripple durations; use a static DMS widget when motion is disabled.
+    component MotionIcon: Loader {
+        id: wrapper
+        property string iconName: ""
+        property string tooltipText: ""
+        property bool checkable: false
+        property bool checked: false
+        signal clicked()
+        width: 40
+        height: 40
+        sourceComponent: hud.picker.motion > 0 ? animatedIcon : staticIcon
+        Component {
+            id: animatedIcon
+            DIconButton {
+                iconName: wrapper.iconName
+                tooltipText: wrapper.tooltipText
+                checkable: wrapper.checkable
+                checked: wrapper.checked
+                enabled: wrapper.enabled
+                focusPolicy: Qt.TabFocus
+                shapeDuration: hud.duration
+                stateDuration: hud.duration
+                onClicked: wrapper.clicked()
+            }
+        }
+        Component {
+            id: staticIcon
+            StyledButton {
+                id: button
+                checkable: wrapper.checkable
+                checked: wrapper.checked
+                enabled: wrapper.enabled
+                focusPolicy: Qt.TabFocus
+                radius: Style.cornerRadiusFull
+                color: checked ? Style.secondaryContainer : "transparent"
+                Accessible.name: wrapper.tooltipText
+                FocusRing { visible: button.visualFocus }
+                StateLayer {
+                    control: button
+                    stateColor: Style.onSurfaceVariant
+                    transitionDuration: 0
+                    enableRipple: false
+                    tooltipText: wrapper.tooltipText
+                }
+                DIcon {
+                    anchors.centerIn: parent
+                    name: wrapper.iconName
+                    filled: button.checked
+                    size: Style.iconSize
+                    color: !button.enabled ? Style.onSurface_38
+                        : button.checked ? Style.onSecondaryContainer : Style.onSurfaceVariant
+                }
+                onClicked: wrapper.clicked()
+            }
+        }
+    }
+
+    component MotionButton: Loader {
+        id: wrapper
+        property string text: ""
+        property string iconName: ""
+        property string tooltipText: ""
+        property string variant: "filled"
+        signal clicked()
+        width: item?.implicitWidth ?? 0
+        height: Style.buttonHeightXS
+        sourceComponent: hud.picker.motion > 0 ? animatedButton : staticButton
+        Component {
+            id: animatedButton
+            DButton {
+                text: wrapper.text
+                iconName: wrapper.iconName
+                tooltipText: wrapper.tooltipText
+                variant: wrapper.variant
+                buttonHeight: Style.buttonHeightXS
+                minimumWidth: 0
+                horizontalPadding: wrapper.variant === "text" ? 6 : Style.spacingM
+                enabled: wrapper.enabled
+                focusPolicy: Qt.TabFocus
+                enableRipple: false
+                onClicked: wrapper.clicked()
+            }
+        }
+        Component {
+            id: staticButton
+            StyledButton {
+                id: button
+                readonly property color ink: wrapper.variant === "text" ? Style.primary : Style.buttonText
+                implicitWidth: content.implicitWidth + (wrapper.variant === "text" ? 12 : 2 * Style.spacingM)
+                implicitHeight: Style.buttonHeightXS
+                enabled: wrapper.enabled
+                focusPolicy: Qt.TabFocus
+                radius: Style.cornerRadiusFull
+                color: wrapper.variant === "text" ? "transparent" : enabled ? Style.buttonBg : Style.onSurface_10
+                Accessible.name: wrapper.tooltipText
+                FocusRing { visible: button.visualFocus }
+                StateLayer {
+                    control: button
+                    stateColor: button.ink
+                    transitionDuration: 0
+                    enableRipple: false
+                    tooltipText: wrapper.tooltipText
+                }
+                Row {
+                    id: content
+                    anchors.centerIn: parent
+                    spacing: wrapper.text ? Style.spacingXS : 0
+                    DIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: wrapper.iconName
+                        size: Style.iconSizeMedium
+                        color: button.enabled ? button.ink : Style.onSurface_38
+                    }
+                    StyledText {
+                        visible: !!wrapper.text
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: wrapper.text
+                        color: button.enabled ? button.ink : Style.onSurface_38
+                        font.pixelSize: Style.fontSizeMedium
+                    }
+                }
+                onClicked: wrapper.clicked()
+            }
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        z: 1
+        visible: !!hud.popover
+        onClicked: hud.closePopover()
+    }
+
+    Item {
+        id: bar
+        z: 2
         anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height - height - 12
+        width: Math.max(0, Math.min(parent.width - 48, 780))
+        height: 48
         opacity: hud.picker.controls ? 1 : 0
         visible: opacity > 0
         enabled: hud.picker.controls
-        Behavior on opacity { NumberAnimation { duration: Math.min(150, hud.picker.motion) } }
-        MouseArea { anchors.fill: parent }
-    }
-    component Label: Text {
-        font.pixelSize: 13
-        textFormat: Text.PlainText
-        color: Archive.ink
-        elide: Text.ElideMiddle
-        verticalAlignment: Text.AlignVCenter
-    }
-    component Tool: Rectangle {
-        id: button
-        required property string icon
-        required property string title
-        property bool checked: false
-        property bool primary: false
-        property string caption: ""
-        readonly property bool heldDown: mouse.pressed
-        signal clicked()
-        implicitHeight: hud.unit
-        implicitWidth: caption ? content.implicitWidth + 26 : hud.unit
-        radius: 0
-        color: primary ? hud.accent : checked ? Qt.alpha(hud.accent, .20) : mouse.containsMouse ? "#26ffffff" : "transparent"
-        opacity: enabled ? 1 : 0.32
-        scale: mouse.pressed ? 0.93 : 1
-        Behavior on scale { NumberAnimation { duration: Math.min(110, hud.picker.motion) } }
-        Accessible.role: Accessible.Button
-        Accessible.name: title
-        Accessible.onPressAction: clicked()
-        Row {
-            id: content
-            anchors.centerIn: parent
-            spacing: 6
-            DIcon {
-                id: glyph
-                name: button.icon
-                filled: button.checked
-                size: hud.compact ? 18 : 21
-                color: button.primary ? Theme.primaryText : button.checked ? hud.accent : "white"
-            }
-            Label {
-                visible: !!button.caption
-                anchors.verticalCenter: parent.verticalCenter
-                text: button.caption
-                color: glyph.color
-                font.bold: button.primary
-            }
-        }
-        MouseArea {
-            id: mouse
+        Behavior on opacity { DAnim { duration: hud.duration } }
+        ElevationShadow {
             anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onEntered: hud.hint = button.title
-            onExited: hud.hint = ""
-            onClicked: button.clicked()
+            level: Style.elevationLevel2
+            targetColor: Style.floatingSurface
+            targetRadius: Style.cornerRadiusFull
+            borderColor: Style.outlineVariant
+            borderWidth: Style.outlineWidth
         }
-    }
-    Capsule {
-        width: parent.width
-        height: hud.unit + 14
-        y: 0
-        HoverHandler { id: topHover }
+        HoverHandler { id: barHover }
         RowLayout {
             anchors.fill: parent
-            anchors.margins: 7
-            spacing: hud.compact ? 1 : 4
-            Label {
-                visible: hud.width >= 1050
-                text: "HOSHIWALFX / WALLPAPERS"
-                color: Archive.dim
-                font.family: Archive.mono
-                font.pixelSize: 11
-                Layout.leftMargin: 8
-                Layout.rightMargin: 16
+            anchors.leftMargin: 5
+            anchors.rightMargin: 5
+            spacing: 0
+            MotionIcon {
+                iconName: "favorite"
+                tooltipText: qsTr("Toggle favorite · Ctrl+D")
+                checkable: true
+                checked: hud.picker.favorites.includes(hud.picker.selected)
+                enabled: !!hud.picker.selected
+                onClicked: { hud.picker.favorite(); hud.picker.browse(); }
             }
-            Rectangle {
+            Item {
                 Layout.fillWidth: true
-                implicitHeight: hud.unit
-                radius: 0
-                color: "#18000000"
-                border.color: hud.picker.query ? hud.accent : "#30ffffff"
-                DIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: "#d0ffffff" }
-                Label {
-                    x: 34
-                    width: parent.width - 38
-                    height: parent.height
-                    color: "#baffffff"
-                    text: hud.picker.query || qsTr("Type to search")
-                }
-                Tool {
-                    visible: !!hud.picker.query
+                Layout.minimumWidth: 20
+                Layout.fillHeight: true
+                Accessible.role: hud.picker.query ? Accessible.Button : Accessible.StaticText
+                Accessible.name: hud.picker.query ? qsTr("Clear search: %1").arg(hud.picker.query) : hud.picker.nameOf(hud.picker.selected)
+                Accessible.onPressAction: if (hud.picker.query) hud.picker.clearQuery()
+                Column {
+                    anchors.left: parent.left
                     anchors.right: parent.right
-                    implicitWidth: 30
-                    icon: "close"; title: qsTr("Clear search")
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    Row {
+                        width: parent.width
+                        spacing: 4
+                        DIcon {
+                            visible: !!hud.picker.query
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "search"
+                            size: 15
+                            color: hud.picker.files.length ? Style.primary : Style.error
+                        }
+                        StyledText {
+                            width: Math.max(0, parent.width - (hud.picker.query ? 23 + countLabel.implicitWidth : 0))
+                            fontToken: "ui"
+                            font.pixelSize: 13
+                            font.bold: true
+                            elide: Text.ElideMiddle
+                            wrapMode: Text.NoWrap
+                            color: hud.picker.query ? (hud.picker.files.length ? Style.primary : Style.error) : Style.surfaceText
+                            text: hud.picker.query ? hud.picker.query + (hud.picker.files.length ? "" : qsTr(" · no matches"))
+                                : hud.picker.nameOf(hud.picker.selected) || qsTr("No matches")
+                        }
+                        StyledText {
+                            id: countLabel
+                            visible: !!hud.picker.query
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: hud.picker.files.length + "/" + hud.picker.availableFiles.length
+                            fontToken: "mono"
+                            font.pixelSize: 10
+                            color: Style.surfaceVariantText
+                        }
+                    }
+                    StyledText {
+                        width: parent.width
+                        visible: hud.width >= 700
+                        fontToken: "mono"
+                        font.pixelSize: 10
+                        color: Style.surfaceVariantText
+                        elide: Text.ElideRight
+                        wrapMode: Text.NoWrap
+                        text: (hud.picker.query ? hud.picker.files.length + "/" + hud.picker.availableFiles.length
+                            : (hud.picker.index + 1) + "/" + hud.picker.files.length) + " · "
+                            + (SessionData.perMonitorWallpaper ? hud.picker.targetName : qsTr("All screens"))
+                            + (hud.picker.outlineReady ? qsTr(" · Outline ready") : qsTr(" · No outline map"))
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !!hud.picker.query
+                    cursorShape: Qt.PointingHandCursor
                     onClicked: { hud.picker.clearQuery(); hud.picker.browse(); }
                 }
             }
-            Tool {
-                icon: "favorite"; title: qsTr("Favorites")
-                caption: hud.width >= 1450 ? qsTr("Favorites") : ""
-                checked: hud.picker.collection === "favorites"
-                onClicked: hud.picker.collection = checked ? "all" : "favorites"
-            }
-            Tool {
-                icon: "history"; title: qsTr("Recently applied")
-                caption: hud.width >= 1450 ? qsTr("Recent") : ""
-                checked: hud.picker.collection === "recent"
-                onClicked: hud.picker.collection = checked ? "all" : "recent"
-            }
-            Tool {
-                icon: "folder"; title: hud.picker.folder || qsTr("All folders")
-                caption: hud.width >= 1450 ? qsTr("Folder") : ""
-                checked: !!hud.picker.folder
-                onClicked: hud.picker.folder = hud.picker.folders[hud.picker.folders.indexOf(hud.picker.folder) + 1] ?? ""
-            }
-            Tool {
-                icon: ["collections", "image", "movie"][hud.picker.kind]
-                title: [qsTr("All media"), qsTr("Images"), qsTr("Videos")][hud.picker.kind]
-                checked: hud.picker.kind !== 0
-                onClicked: hud.picker.kind = (hud.picker.kind + 1) % 3
-            }
-            Tool {
-                icon: "sort_by_alpha"; title: hud.picker.reverse ? "Z–A" : "A–Z"
-                enabled: hud.picker.collection !== "recent"
-                checked: hud.picker.reverse
-                onClicked: hud.picker.reverse = !hud.picker.reverse
-            }
-            Tool {
-                visible: SessionData.perMonitorWallpaper
-                icon: "monitor"; title: hud.picker.targetName
-                enabled: Quickshell.screens.length > 1
-                onClicked: {
-                    const screens = Quickshell.screens;
-                    hud.picker.monitor = screens[(screens.indexOf(hud.picker.monitor) + 1) % screens.length];
+            MotionIcon {
+                id: filterButton
+                visible: hud.filtersActive || barHover.hovered || hud.popover === "filters"
+                iconName: "filter_list"
+                tooltipText: qsTr("Filters · Ctrl+F")
+                onClicked: { hud.openFilters(); hud.picker.browse(); }
+                Rectangle {
+                    visible: hud.filtersActive
+                    width: 6; height: 6; radius: 3
+                    anchors.right: parent.right; anchors.top: parent.top
+                    anchors.margins: 5
+                    color: Style.primary
                 }
             }
-            Tool {
-                icon: "view_carousel"; caption: hud.compact ? "" : hud.styleName
-                title: qsTr("Next layout · Tab")
-                onClicked: hud.picker.nextView()
+            MotionButton {
+                id: layoutButton
+                text: hud.styleName
+                iconName: "view_carousel"
+                tooltipText: qsTr("Layout: %1 · Tab").arg(hud.styleName)
+                variant: "text"
+                onClicked: { hud.openLayouts(); hud.picker.browse(); }
             }
-        }
-    }
-    Capsule {
-        width: parent.width
-        height: hud.unit + 20
-        y: parent.height - height
-        HoverHandler { id: bottomHover }
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: 10
-            spacing: hud.compact ? 1 : 5
-            Tool {
-                icon: "favorite"; title: qsTr("Toggle favorite · Ctrl+D")
-                enabled: !!hud.picker.selected
-                checked: hud.picker.favorites.includes(hud.picker.selected)
-                onClicked: hud.picker.favorite()
+            MotionIcon {
+                iconName: "shuffle"
+                tooltipText: qsTr("Shuffle · Ctrl+R")
+                enabled: hud.picker.files.length > 1
+                onClicked: { hud.picker.surprise(); hud.picker.browse(); }
             }
-            Column {
-                Layout.fillWidth: true
-                Layout.leftMargin: 5
-                spacing: 2
-                Label {
-                    width: parent.width
-                    font.bold: true
-                    text: hud.hint || hud.picker.nameOf(hud.picker.selected) || qsTr("No matches")
-                }
-                Label {
-                    width: parent.width
-                    font.pixelSize: 11
-                    color: "#c5ffffff"
-                    text: (hud.picker.index + 1) + " / " + hud.picker.files.length + "   ·   " +
-                          (SessionData.perMonitorWallpaper ? hud.picker.targetName : qsTr("All screens")) +
-                          (hud.picker.outlineReady ? qsTr("   ·   Outline ready") : qsTr("   ·   No outline map"))
-                }
-            }
-            Tool { icon: "shuffle"; title: qsTr("Shuffle · Ctrl+R"); enabled: hud.picker.files.length > 1; onClicked: hud.picker.surprise() }
-            Tool {
-                icon: "animation"
-                title: qsTr("Preview %1 · Ctrl+P").arg(Transition.resolveMode(hud.picker.effectMode, hud.picker.outlineReady).id)
+            MotionIcon {
+                iconName: "animation"
+                tooltipText: qsTr("Preview %1 · Ctrl+P").arg(Transition.resolveMode(hud.picker.effectMode, hud.picker.outlineReady).id)
                 enabled: hud.picker.canAudition
                 onClicked: hud.picker.previewEffect()
             }
-            Tool {
-                icon: "compare"; title: qsTr("Hold to compare · Alt")
-                enabled: !!hud.picker.current
-                onHeldDownChanged: hud.picker.mouseCompare = heldDown
-            }
-            Tool {
-                icon: hud.picker.preview ? "fullscreen_exit" : "fullscreen"
-                title: qsTr("Full preview · Space")
+            MotionIcon {
+                iconName: hud.picker.preview ? "fullscreen_exit" : "fullscreen"
+                tooltipText: qsTr("Full preview · Space")
                 enabled: !!hud.picker.selected
-                onClicked: hud.picker.preview = !hud.picker.preview
+                onClicked: { hud.picker.preview = !hud.picker.preview; hud.picker.browse(); }
             }
-            Tool {
-                icon: "check"; title: qsTr("Apply · Enter"); caption: hud.compact ? "" : qsTr("Apply")
-                enabled: !!hud.picker.selected; primary: true
+            MotionButton {
+                text: hud.width < 560 ? "" : qsTr("Apply")
+                iconName: "check"
+                tooltipText: qsTr("Apply · Enter")
+                enabled: !!hud.picker.selected
                 onClicked: hud.picker.apply()
             }
         }
     }
+
     Rectangle {
-        id: rail
-        visible: hud.picker.controls && hud.width >= 900
-        enabled: visible
-        width: 76
-        anchors.top: parent.top
-        anchors.topMargin: hud.unit + 14
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: hud.unit + 20
-        color: Archive.bg
-        border.color: Archive.hairline
-        HoverHandler { id: railHover }
+        id: popup
+        z: 3
+        visible: !!hud.popover
+        width: Math.min(280, Math.max(0, hud.width - 24))
+        height: popupContent.implicitHeight + 16
+        x: Math.max(12, Math.min(hud.width - width - 12, bar.x + bar.width - width))
+        y: bar.y - height - 8
+        radius: Style.cornerRadiusM
+        color: Style.floatingSurface
+        border.width: Style.outlineWidth
+        border.color: Style.outlineVariant
+        MouseArea { anchors.fill: parent }
         Column {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width
+            id: popupContent
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 8
+            spacing: 2
             Repeater {
-                model: Picker.mainViews
-                Rectangle {
-                    required property int index
+                id: layoutRows
+                model: hud.popover === "layouts" ? Picker.views : []
+                delegate: Rectangle {
+                    id: layoutRow
                     required property string modelData
-                    width: rail.width
-                    height: 40
-                    color: railMouse.containsMouse ? Archive.surface : "transparent"
+                    required property int index
+                    width: popupContent.width
+                    height: 36 + (index === Picker.mainViews.length ? 9 : 0)
+                    color: "transparent"
+                    function activate() { hud.picker.chooseView(modelData); hud.closePopover(); }
                     Rectangle {
-                        width: 2; height: parent.height
-                        color: hud.accent
-                        visible: hud.picker.view === parent.modelData
+                        visible: layoutRow.index === Picker.mainViews.length
+                        x: 8; width: parent.width - 16; height: Style.outlineWidth
+                        color: Style.outlineVariant
                     }
-                    Text {
-                        anchors.centerIn: parent
-                        width: parent.width - 8
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                        text: "0" + (parent.index + 1) + " " + Picker.names[parent.index]
-                        color: hud.picker.view === parent.modelData ? hud.accent : Archive.dim
-                        font.family: Archive.mono
-                        font.pixelSize: 9
+                    Rectangle {
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                        height: 36
+                        radius: Style.cornerRadiusS
+                        color: hud.picker.view === layoutRow.modelData ? Style.selectedContainer
+                            : layoutMouse.containsMouse ? Style.surfaceHover : "transparent"
+                        FocusRing { visible: hud.menuIndex === layoutRow.index && hud.popover === "layouts" }
+                    }
+                    StyledText {
+                        anchors.left: parent.left; anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Picker.names[layoutRow.index]
+                        color: hud.picker.view === layoutRow.modelData ? Style.primary : Style.surfaceText
+                        font.pixelSize: 13
                     }
                     Accessible.role: Accessible.Button
                     Accessible.name: Picker.names[index]
-                    Accessible.onPressAction: hud.picker.chooseView(modelData)
+                    Accessible.onPressAction: activate()
                     MouseArea {
-                        id: railMouse
+                        id: layoutMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: hud.picker.chooseView(parent.modelData)
+                        onClicked: layoutRow.activate()
+                    }
+                }
+            }
+            Repeater {
+                id: filterRows
+                model: hud.popover === "filters" ? ["favorites", "recent", "folder", "media", "sort", "monitor"] : []
+                delegate: Rectangle {
+                    id: filterRow
+                    required property string modelData
+                    required property int index
+                    readonly property bool active: modelData === "favorites" ? hud.picker.collection === "favorites"
+                        : modelData === "recent" ? hud.picker.collection === "recent"
+                        : modelData === "folder" ? !!hud.picker.folder
+                        : modelData === "media" ? hud.picker.kind !== 0
+                        : modelData === "sort" ? hud.picker.reverse
+                        : SessionData.perMonitorWallpaper && hud.picker.monitor !== hud.picker.screen
+                    readonly property string label: modelData === "favorites" ? qsTr("Favorites")
+                        : modelData === "recent" ? qsTr("Recent")
+                        : modelData === "folder" ? qsTr("Folder: %1").arg(hud.picker.folder ? hud.picker.nameOf(hud.picker.folder) : qsTr("All"))
+                        : modelData === "media" ? [qsTr("All media"), qsTr("Images"), qsTr("Videos")][hud.picker.kind]
+                        : modelData === "sort" ? (hud.picker.reverse ? "Z–A" : "A–Z")
+                        : qsTr("Monitor: %1").arg(hud.picker.targetName)
+                    visible: modelData !== "monitor" || SessionData.perMonitorWallpaper
+                    width: popupContent.width
+                    height: visible ? 36 : 0
+                    radius: Style.cornerRadiusS
+                    color: filterMouse.containsMouse ? Style.surfaceHover : "transparent"
+                    FocusRing { visible: hud.menuIndex === filterRow.index && hud.popover === "filters" }
+                    function activate() {
+                        if (modelData === "favorites" || modelData === "recent")
+                            hud.picker.collection = active ? "all" : modelData;
+                        else if (modelData === "folder")
+                            hud.picker.folder = hud.picker.folders[hud.picker.folders.indexOf(hud.picker.folder) + 1] ?? "";
+                        else if (modelData === "media")
+                            hud.picker.kind = (hud.picker.kind + 1) % 3;
+                        else if (modelData === "sort" && hud.picker.collection !== "recent")
+                            hud.picker.reverse = !hud.picker.reverse;
+                        else if (modelData === "monitor" && Quickshell.screens.length > 1) {
+                            const screens = Quickshell.screens;
+                            hud.picker.monitor = screens[(screens.indexOf(hud.picker.monitor) + 1) % screens.length];
+                        }
+                    }
+                    StyledText {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12; anchors.rightMargin: 12
+                        text: filterRow.label
+                        font.pixelSize: 13
+                        color: filterRow.active ? Style.primary : Style.surfaceText
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideMiddle
+                    }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: label
+                    Accessible.onPressAction: activate()
+                    MouseArea {
+                        id: filterMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: filterRow.activate()
                     }
                 }
             }
         }
     }
-    Rectangle {
-        visible: !hud.picker.selected
+    StyledText {
+        visible: !hud.picker.selected && !hud.picker.query
         anchors.centerIn: parent
-        width: Math.min(parent.width, empty.implicitWidth + 40)
-        height: 46
-        radius: 0
-        color: "transparent"
-        Label {
-            id: empty
-            anchors.centerIn: parent
-            text: !hud.picker.library.enabled ? qsTr("Configure wallpaper folders in DMS")
-                : !hud.picker.library.loaded ? qsTr("Loading…") : qsTr("No matches · Ctrl+F for filters")
-        }
+        text: !hud.picker.library.enabled ? qsTr("Configure wallpaper folders in DMS")
+            : !hud.picker.library.loaded ? qsTr("Loading…") : qsTr("No matches · Ctrl+F for filters")
+        color: Style.surfaceText
     }
 }
