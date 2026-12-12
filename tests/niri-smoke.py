@@ -208,6 +208,21 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subjec
 
                 toggle()
                 wait_for(opened, ui)
+                wait_for(lambda: sample(True)[RED] > .005, ui)
+                keys("forest")
+                wait_for(lambda: sample(True)[GREEN] > .005, ui)
+                keys("-k", "Tab")
+                wait_for(lambda: json.loads((conf.parent / "plugin_settings.json").read_text())["hoshiWalFX"]["pickerView"] == "grid", ui)
+                keys("-k", "Tab", "-k", "Tab", "-k", "Tab")
+                wait_for(lambda: json.loads((conf.parent / "plugin_settings.json").read_text())["hoshiWalFX"]["pickerView"] == "deck", ui)
+                time.sleep(1.4)
+                keys("to wall")
+                wait_for(lambda: sample(True)[BLUE] > .005, ui, timeout=5)
+                keys("-k", "Escape")
+                wait_for(lambda: not opened(), ui)
+                assert json.loads(session.read_text())["wallpaperPath"].endswith("from.png"), "typing applied a wallpaper"
+                toggle()
+                wait_for(opened, ui)
                 for mode in modes:
                     if mode != "deck":
                         keys("-k", "Tab")

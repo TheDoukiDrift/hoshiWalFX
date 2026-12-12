@@ -52,7 +52,10 @@ PanelWindow {
     property bool mouseCompare: false
     readonly property bool comparing: (keyCompare || mouseCompare) && !!current
     readonly property bool dragging: swipe.active || layout.item?.dragging === true
-    readonly property alias search: hud.search
+    property string query: ""
+    property double lastKeyAt: 0
+    property bool searching: false
+    readonly property bool typing: searchIdle.running
     property string folder: ""
     property int kind: 0
     property bool reverse: false
@@ -61,12 +64,10 @@ PanelWindow {
     readonly property real aspect: monitor ? monitor.width / monitor.height : 16/9
     readonly property string current: SessionData.getMonitorWallpaper(targetName) || ""
     property string choice: ""
-    readonly property var files: {
-        const query = search.text.trim().toLowerCase();
+    readonly property var availableFiles: {
         const visible = library.itemsIn(library.items, folder ? [folder] : folders);
         const paths = library.fitting(visible, targetName).map(item => library.variantFor(item, targetName))
-            .filter(path => path && (!kind || VideoWallpaperService.isVideo(path) === (kind === 2))
-                    && nameOf(path).toLowerCase().includes(query));
+            .filter(path => path && (!kind || VideoWallpaperService.isVideo(path) === (kind === 2)));
         if (collection === "recent") {
             const available = new Set(paths);
             return recent.filter(p => available.has(p));
@@ -75,6 +76,7 @@ PanelWindow {
         results.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
         return reverse ? results.reverse() : results;
     }
+    readonly property var files: Picker.matchNames(availableFiles.map(nameOf), query).map(i => availableFiles[i])
     onFilesChanged: cycle = []
     readonly property int index: files.length ? Math.max(0, files.indexOf(choice)) : -1
     readonly property string selected: files[index] ?? ""
@@ -151,6 +153,30 @@ PanelWindow {
     function nameOf(path) { return path.slice(path.lastIndexOf("/") + 1); }
     function urlFor(path) { return path ? "file://" + path.split("/").map(encodeURIComponent).join("/") : ""; }
     function poster(path) { return urlFor(VideoWallpaperService.imageFor(path)); }
+    function setQuery(value, resetChoice) {
+        query = value;
+        const matches = Picker.matchNames(availableFiles.map(nameOf), query).map(i => availableFiles[i]);
+        if (resetChoice || !matches.includes(choice))
+            choice = matches[0] ?? "";
+        hud.show();
+    }
+    function typeCharacter(character) {
+        const now = Date.now();
+        const elapsed = now - lastKeyAt;
+        const next = Picker.nextQuery(query, character, elapsed, availableFiles.map(nameOf));
+        const restart = !query || elapsed >= 1200 || next === character && next !== query + character;
+        searching = true;
+        lastKeyAt = now;
+        searchIdle.restart();
+        setQuery(next, restart);
+    }
+    function clearQuery() {
+        searching = false;
+        lastKeyAt = 0;
+        searchIdle.stop();
+        setQuery("", false);
+    }
+    Timer { id: searchIdle; interval: 1200 }
     function nextView() {
         const next = Picker.nextView(view);
         SettingsData.setPluginSetting("hoshiWalFX", "pickerView", next);
@@ -256,28 +282,40 @@ PanelWindow {
         }
         Keys.onPressed: event => {
             event.accepted = true;
+            if (event.modifiers & Qt.ControlModifier) {
+                if (event.key === Qt.Key_U) root.clearQuery();
+                else if (event.key === Qt.Key_F) root.toggleControls();
+                else if (event.key === Qt.Key_D) { root.favorite(); hud.show(); }
+                else if (event.key === Qt.Key_R) root.surprise();
+                else if (event.key === Qt.Key_P) root.previewEffect();
+                else event.accepted = false;
+                return;
+            }
             switch (event.key) {
             case Qt.Key_Escape: root.dismiss(); break;
             case Qt.Key_Return: case Qt.Key_Enter: root.apply(); break;
             case Qt.Key_Tab: root.nextView(); break;
             case Qt.Key_Home: root.choice = root.files[0] ?? ""; break;
             case Qt.Key_End: root.choice = root.files[root.files.length - 1] ?? ""; break;
-            case Qt.Key_Space: root.preview = !root.preview; break;
-            case Qt.Key_Slash: hud.beginSearch(""); break;
+            case Qt.Key_Space:
+                if (root.searching || root.query) root.typeCharacter(" ");
+                else root.preview = !root.preview;
+                break;
+            case Qt.Key_Backspace:
+                root.setQuery(root.query.slice(0, -1), false);
+                break;
+            case Qt.Key_Slash:
+                root.clearQuery();
+                root.searching = true;
+                break;
             case Qt.Key_Alt: root.keyCompare = true; break;
             case Qt.Key_Left: root.moveBy(-1); break;
             case Qt.Key_Right: root.moveBy(1); break;
             case Qt.Key_Up: root.vertical(-1); break;
             case Qt.Key_Down: root.vertical(1); break;
             default:
-                if (event.modifiers & Qt.ControlModifier) {
-                    if (event.key === Qt.Key_F) root.toggleControls();
-                    else if (event.key === Qt.Key_D) { root.favorite(); hud.show(); }
-                    else if (event.key === Qt.Key_R) root.surprise();
-                    else if (event.key === Qt.Key_P) root.previewEffect();
-                    else event.accepted = false;
-                } else if (event.text && event.text.charCodeAt(0) >= 32 && !(event.modifiers & (Qt.MetaModifier | Qt.AltModifier))) {
-                    hud.beginSearch(event.text);
+                if (event.text && event.text.charCodeAt(0) >= 32 && !(event.modifiers & (Qt.MetaModifier | Qt.AltModifier))) {
+                    root.typeCharacter(event.text);
                 } else event.accepted = false;
             }
         }

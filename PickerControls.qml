@@ -12,10 +12,9 @@ import "PickerTheme.js" as Archive
 Item {
     id: hud
     required property var picker
-    property alias search: input
     property string hint: ""
     readonly property bool compact: width < 720
-    readonly property bool held: topHover.hovered || bottomHover.hovered || railHover.hovered || input.activeFocus || picker.dragging
+    readonly property bool held: topHover.hovered || bottomHover.hovered || railHover.hovered || picker.typing || picker.dragging
     readonly property color accent: Theme.primary
     readonly property real unit: compact ? 30 : 38
     readonly property string styleName: Picker.names[Picker.views.indexOf(picker.view)]
@@ -23,14 +22,6 @@ Item {
     function show() {
         picker.controls = true;
         if (!held) hideTimer.restart();
-    }
-    function beginSearch(text) {
-        show();
-        input.forceActiveFocus();
-        if (text) {
-            input.text = text;
-            input.cursorPosition = text.length;
-        } else input.selectAll();
     }
     onHeldChanged: {
         if (held) hideTimer.stop();
@@ -130,38 +121,21 @@ Item {
                 implicitHeight: hud.unit
                 radius: 0
                 color: "#18000000"
-                border.color: input.activeFocus ? hud.accent : "#30ffffff"
+                border.color: hud.picker.query ? hud.accent : "#30ffffff"
                 DIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 18; color: "#d0ffffff" }
                 Label {
                     x: 34
                     width: parent.width - 38
                     height: parent.height
-                    visible: !input.text && !input.activeFocus
                     color: "#baffffff"
-                    text: qsTr("Search wallpapers")
-                }
-                TextInput {
-                    id: input
-                    anchors.fill: parent
-                    anchors.leftMargin: 34
-                    anchors.rightMargin: 30
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: "white"
-                    font.pixelSize: 14
-                    clip: true
-                    selectByMouse: true
-                    Accessible.name: qsTr("Search wallpapers")
-                    onAccepted: hud.picker.apply()
-                    Keys.onEscapePressed: hud.picker.dismiss()
-                    Keys.onDownPressed: hud.picker.browse()
-                    Keys.onTabPressed: hud.picker.browse()
+                    text: hud.picker.query || qsTr("Type to search")
                 }
                 Tool {
-                    visible: !!input.text
+                    visible: !!hud.picker.query
                     anchors.right: parent.right
                     implicitWidth: 30
                     icon: "close"; title: qsTr("Clear search")
-                    onClicked: { input.clear(); hud.picker.browse(); }
+                    onClicked: { hud.picker.clearQuery(); hud.picker.browse(); }
                 }
             }
             Tool {
