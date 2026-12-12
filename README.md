@@ -4,7 +4,7 @@
 
 [Changelog](CHANGELOG.md)
 
-HoshiWalFX adds two wallpaper transitions from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots) to DMS. **Contagion** reveals pixelated patches with glowing edges. **Outline** draws the subject's silhouette, fills it in, then reveals the background. Both work with the native picker, IPC and the optional HoshiWalFX overlay. DMS renders the wallpaper at rest and manages the palette.
+HoshiWalFX adds wallpaper transitions to DMS, including **Contagion** and silhouette-based **Outline**, adapted from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots). It also includes a photo-archive wallpaper picker. Transitions work with the native picker, IPC and the HoshiWalFX overlay. DMS renders the wallpaper at rest and manages the palette.
 
 ![Contagion captured mid-transition in nested Niri](docs/registry/contagion.png)
 
@@ -32,7 +32,7 @@ Configure wallpaper folders in DMS. Bind `dms ipc call hoshiWalFX toggle` to a s
 Mod+R repeat=false { spawn "dms" "ipc" "call" "hoshiWalFX" "toggle"; }
 ```
 
-Choose a style in **DMS Settings → Plugins → HoshiWalFX → Overlay style**. The seven miniatures select Slant, Gallery, Honeycomb, Vinyl, Coverflow, Deck or Cinema. The overlay remembers the last view. Adjust background dimming, thumbnail scale, animation speed (zero for still layouts) and muted video autoplay here.
+Choose a style in **DMS Settings → Plugins → HoshiWalFX → Wallpaper picker**. The seven miniatures select Slant, Gallery, Honeycomb, Vinyl, Coverflow, Deck or Cinema. New installations start with Deck; the overlay remembers an existing view. Adjust background dimming, thumbnail scale, animation speed (zero for still layouts) and muted video autoplay here.
 
 | Input | Action |
 |---|---|
@@ -47,6 +47,10 @@ Choose a style in **DMS Settings → Plugins → HoshiWalFX → Overlay style**.
 
 Use the upper heart or clock to filter by favorites or recent changes, including changes made outside the picker. These lists are stored locally in DMS plugin state; history keeps up to 50 distinct paths. Folder, media and sort buttons cycle their options. With per-monitor wallpapers enabled, click the monitor icon to change the target. Selected video playback uses Qt Multimedia. Transitions and comparisons use still frames; an unavailable Outline map falls back to Contagion.
 
+## Choose a transition
+
+The transition setting applies to all monitors. **Contagion**, **Dissolve**, **Push**, **Dither**, **Scan** and **Luma** work without silhouette maps. **Outline**, **Hold**, **Trace** and **Depth** use maps prepared by Outline setup. If a map is unavailable or invalid, Outline and Trace fall back to Contagion; Hold and Depth fall back to Dissolve. Existing transition settings remain unchanged.
+
 ## Set up Outline
 
 Open **DMS Settings → Plugins → HoshiWalFX**. Choose **Outline** from **Transition** and click **Set up Outline** to install an isolated runtime and download BiRefNet General Lite (about 214 MiB). Without a matching map, Outline falls back to Contagion.
@@ -54,16 +58,17 @@ Open **DMS Settings → Plugins → HoshiWalFX**. Choose **Outline** from **Tran
 - **NixOS:** the bundle is built from the pinned flake with Nix and linked from the user cache. It does not modify the OS, plugin directory, or system Python.
 - **Other Linux distributions:** setup uses Python 3.11 or newer with `venv` and `pip` to install binary wheels in a private environment. Distributions may ship their venv module separately.
 
-Once installed, a background worker prepares maps for the current wallpapers and the folders configured in DMS. For video it uses DMS posters that are already available, rather than extracting posters for every video in advance. DMS announces the start and end of any new batch. Plugin settings show setup progress by stage, the downloaded and remaining MiB, and the number of completed and remaining maps. New or edited files are processed at the next scan; previously selected paths are matched by exact path, and on-disk results use the source's content fingerprint. Model inference runs on the CPU and never sends images over the network. All generated files and the optional runtime are kept under `${XDG_CACHE_HOME:-$HOME/.cache}/dms/hoshiWalFX/outline`.
+Once installed, a background worker prepares maps for the current wallpapers and the folders configured in DMS. For video it uses DMS posters that are already available, rather than extracting posters for every video in advance. DMS announces the start and end of any new batch. Plugin settings show setup progress by stage, the downloaded and remaining MiB, and the number of completed and remaining maps. New or edited files are processed at the next scan; previously selected paths are matched by exact path, and on-disk results use the source's content fingerprint. Existing v1 maps remain usable while v2 maps are generated in a separate cache. Model inference runs on the CPU and never sends images over the network. All generated files and the optional runtime are kept under `${XDG_CACHE_HOME:-$HOME/.cache}/dms/hoshiWalFX/outline`.
 
 ## Development
 
-The Contagion PNG maps and both `.qsb` shaders are bundled. To verify and rebuild them with the Outline Python runtime and Qt Shader Tools:
+The Contagion PNG maps and `.qsb` shaders are bundled. To verify and rebuild them with the Outline Python runtime and Qt Shader Tools:
 
 ```sh
 python3 tools/build-assets.py assets
 qsb --qt6 -o shaders/contagion.frag.qsb shaders/contagion.frag
 qsb --qt6 -o shaders/outline.frag.qsb shaders/outline.frag
+qsb --qt6 -o shaders/transitions.frag.qsb shaders/transitions.frag
 python3 -m unittest discover -s tests -v
 node --test tests/*.test.cjs
 ```

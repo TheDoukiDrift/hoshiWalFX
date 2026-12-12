@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 — unreleased
+
+- Added Dissolve, Push, Dither, Scan and Luma transitions, plus map-assisted Hold, Trace and Depth with explicit fallbacks.
+- Updated Outline with a matte silhouette, tapered ink line, pen head and revised timing. New maps encode contour phase with 16-bit precision; existing v1 maps remain available while v2 maps are generated.
+- Refreshed the picker around a photo-archive theme with flat controls, a layout rail, larger labeled Deck prints, film gates and a contact-sheet Gallery. New installations start in Deck with stronger dimming; existing settings are preserved.
+
+## 0.8.1 — planned patch
+
+- Made the synthetic map and transition seed deterministic for a wallpaper, so desktop and picker previews use the same inputs.
+
 ## 0.8.0
 
 - Choose Slant, Gallery, Honeycomb, Vinyl, Coverflow, Deck or Cinema from visual settings. Adjust dimming, scale, motion speed and video autoplay. Existing Grid and Hex preferences open Gallery and Honeycomb.
