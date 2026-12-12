@@ -144,7 +144,8 @@ Item {
         }
         Rectangle {
             anchors.fill: parent
-            color: tile.mode === "deck" ? (tile.selected ? Archive.paper : Archive.stone) : tile.vinyl ? Archive.stone : "transparent"
+            color: tile.mode === "deck" ? (tile.selected ? Archive.paper : Archive.stone)
+                : tile.mode === "grid" && tile.selected ? Archive.paper : tile.vinyl || tile.mode === "hex" ? Archive.stone : "transparent"
             border.width: tile.mode === "deck" || tile.vinyl || tile.selected ? 1 : 0
             border.color: tile.selected ? Theme.primary : Archive.hairline
             layer.enabled: tile.masked
@@ -153,7 +154,8 @@ Item {
         Rectangle {
             id: disc
             anchors.fill: parent
-            anchors.margins: tile.mode === "deck" ? 8 : tile.vinyl ? 8 : tile.selected ? 2 : hit.containsMouse ? 1 : 0
+            anchors.margins: tile.mode === "deck" ? 8 : tile.vinyl ? 8 : tile.mode === "hex" ? 3
+                : tile.mode === "grid" && tile.selected ? 6 : tile.selected ? 2 : hit.containsMouse ? 1 : 0
             anchors.bottomMargin: tile.mode === "deck" ? 22 : anchors.margins
             clip: true
             color: "#181b21"
@@ -179,6 +181,66 @@ Item {
                     source: tile.videoUrl.toString() ? "PickerVideo.qml" : ""
                     onLoaded: item.clip = Qt.binding(() => tile.videoUrl)
                 }
+            }
+        }
+        Canvas {
+            id: hexOutline
+            anchors.fill: parent
+            visible: tile.mode === "hex"
+            property bool chosen: tile.selected
+            property color focusColor: Theme.primary
+            onChosenChanged: requestPaint()
+            onFocusColorChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.reset();
+                ctx.beginPath();
+                ctx.moveTo(width / 2, 1.5);
+                ctx.lineTo(width - 1.5, height / 4);
+                ctx.lineTo(width - 1.5, height * 3 / 4);
+                ctx.lineTo(width / 2, height - 1.5);
+                ctx.lineTo(1.5, height * 3 / 4);
+                ctx.lineTo(1.5, height / 4);
+                ctx.closePath();
+                ctx.lineWidth = chosen ? 2 : 1;
+                ctx.strokeStyle = chosen ? focusColor : Archive.hairline;
+                ctx.stroke();
+            }
+        }
+        Rectangle {
+            visible: tile.mode === "hex" && tile.selected
+            width: 34; height: 16
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            color: Theme.primary
+            Text {
+                anchors.centerIn: parent
+                text: tile.indexLabel
+                font.family: Archive.mono
+                font.pixelSize: 9
+                color: Theme.primaryText
+            }
+        }
+        Rectangle {
+            visible: tile.mode === "grid" && tile.selected
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 6
+            height: 18
+            color: "#e62E3440"
+            Text {
+                anchors.fill: parent
+                anchors.leftMargin: 5
+                anchors.rightMargin: 5
+                verticalAlignment: Text.AlignVCenter
+                text: tile.indexLabel + "  " + tile.caption
+                font.family: Archive.mono
+                font.pixelSize: 10
+                color: Archive.ink
+                elide: Text.ElideMiddle
             }
         }
         Rectangle {

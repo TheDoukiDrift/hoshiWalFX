@@ -92,11 +92,13 @@ ListView {
                 required property var modelData
                 readonly property string path: gallery.picker.files[modelData.index] ?? ""
                 x: modelData.x + (gallery.hex ? 3 : 28)
-                y: gallery.hex ? 3 : 0
+                y: gallery.hex ? (selected ? -3 : 3) : 0
                 width: modelData.width
                 height: gallery.hex ? row.height * 4/3 - 6 : row.height
                 mode: gallery.picker.view
                 selected: modelData.index === gallery.selection
+                indexLabel: String(modelData.index + 1).padStart(3, "0")
+                caption: gallery.picker.nameOf(path)
                 imageUrl: gallery.picker.poster(path)
                 videoUrl: selected ? gallery.picker.clipUrl : ""
                 opacity: 1
