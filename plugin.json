@@ -10,5 +10,7 @@
     "settings": "./daemon/WallFxSettings.qml",
     "icon": "wallpaper",
     "dependencies": [],
-    "permissions": ["settings_write", "process", "network"]
+    "compositors": ["niri", "hyprland"],
+    "permissions": ["settings_write", "process", "network"],
+    "screenshot": "https://url/to/screenshot.png"
 }
