@@ -10,6 +10,10 @@ Wallpaper transitions and a photo-archive picker for DMS, including **Contagion*
   <img src="docs/registry/outline.png" width="49%" alt="Outline captured while drawing a test silhouette">
 </p>
 
+<p align="center">
+  <img src="img/preview.mp4" alt="Work preview">
+</p>
+
 **[Changelog](CHANGELOG.md)** · **License:** [GPL-3.0](LICENSE) · **Attribution:** [NOTICE](NOTICE)
 
 ## Contents
