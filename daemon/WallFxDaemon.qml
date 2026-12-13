@@ -67,7 +67,7 @@ PluginComponent {
     }
 
     Variants {
-        model: root.transitionsEnabled && CompositorService.isNiri ? SettingsData.getFilteredScreens("wallpaper") : []
+        model: root.transitionsEnabled ? SettingsData.getFilteredScreens("wallpaper") : []
 
         WallFxScreen {
             required property var modelData
