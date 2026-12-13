@@ -10,5 +10,5 @@
     "requires_dms": ">=2.2.0",
     "compositors": ["niri"],
     "distro": ["nixos"],
-    "screenshot": "https://raw.githubusercontent.com/TheDoukiDrift/hoshiWalFX/main/docs/registry/contagion.png"
+    "screenshot": "https://raw.githubusercontent.com/TheDoukiDrift/hoshiWalFX/main/img/pics1.png"
 }
