@@ -6,8 +6,7 @@
 Wallpaper transitions and a photo-archive picker for DMS, including **Contagion** and silhouette-based **Outline** transitions adapted from [pocket-dots](https://github.com/diegoMalagrida/pocket-dots). Transitions work through the native DMS picker, IPC and the HoshiWalFX overlay; DMS still renders the wallpaper at rest and manages the palette.
 
 <p align="center">
-  <img src="docs/registry/contagion.png" width="49%" alt="Contagion captured mid-transition in nested Niri">
-  <img src="docs/registry/outline.png" width="49%" alt="Outline captured while drawing a test silhouette">
+  <img src="docs/registry/pics1.png" alt="Contagion captured mid-transition in nested Niri">
 </p>
 
 **[▶ Watch the HoshiWalFX preview](img/preview.mp4)** (52 seconds)
