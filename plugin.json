@@ -9,8 +9,9 @@
     "component": "./daemon/WallFxDaemon.qml",
     "settings": "./daemon/WallFxSettings.qml",
     "icon": "wallpaper",
-    "dependencies": [],
-    "compositors": ["niri", "hyprland"],
+    "dependencies": ["sh", "nix", "python3"],
+    "requires_dms": ">=2.2.0",
+    "compositors": ["niri"],
     "permissions": ["settings_write", "process", "network"],
-    "screenshot": "https://url/to/screenshot.png"
+    "screenshot": "https://github.com/TheDoukiDrift/hoshiWalFX/blob/afd1d390b09dd00187a80f0b9f1644bd2ee4b2fe/img/pics1.png"
 }

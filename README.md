@@ -10,9 +10,7 @@ Wallpaper transitions and a photo-archive picker for DMS, including **Contagion*
   <img src="docs/registry/outline.png" width="49%" alt="Outline captured while drawing a test silhouette">
 </p>
 
-<p align="center">
-  <img src="img/preview.mp4" alt="Work preview">
-</p>
+**[▶ Watch the HoshiWalFX preview](img/preview.mp4)** (52 seconds)
 
 **[Changelog](CHANGELOG.md)** · **License:** [GPL-3.0](LICENSE) · **Attribution:** [NOTICE](NOTICE)
 
@@ -37,12 +35,15 @@ Wallpaper transitions and a photo-archive picker for DMS, including **Contagion*
 
 ## Requirements
 
-| Component | Tested version |
+| Component | Support |
 |---|---|
-| DMS | `2.2-beta` (`6f43a54`) |
-| Niri | `26.04` |
+| DMS | Minimum target: 2.2; tested with `2.2-beta` (`6f43a54`). DMS 2.1.2 lacks the wallpaper library APIs used by the picker; the stable 2.2 release has not been tested. |
+| Distribution | NixOS tested. Other Linux distributions have an optional Outline setup path but have not been verified. |
+| Compositor | Niri 26.04 tested. Wallpaper shader transitions are enabled only on Niri; other compositors, including Hyprland, are not verified. |
+| Outline launcher | `sh`. The picker and map-free transitions need no additional external packages. |
+| Optional Outline dependencies | Nix with flakes on NixOS; Python 3.11+ with `venv` and `pip` on other distributions. Setup installs NumPy, Pillow, OpenCV and ONNX Runtime in an isolated runtime and downloads the model. |
 
-Other DMS builds and compositors are not yet verified. Contagion has no extra runtime dependencies. Keep the native DMS wallpaper enabled and use the **Fill** mode.
+Keep the native DMS wallpaper enabled and use the **Fill** mode. DMS compares plugin version requirements by their numeric version, so `>=2.2.0` also admits 2.2 beta builds; beta snapshots other than the tested commit may not contain the required APIs.
 
 ## Installation
 
