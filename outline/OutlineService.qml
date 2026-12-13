@@ -94,6 +94,8 @@ Singleton {
     }
 
     function queueActiveWallpapers() {
+        if (!active)
+            return;
         queueMedia(SessionData.wallpaperPath || "", false, true);
         for (const screen of Quickshell.screens)
             queueMedia(SessionData.getMonitorWallpaper(screen.name) || "", false, true);

@@ -35,11 +35,13 @@ PanelWindow {
     property bool controls: false
     property bool preview: false
     property bool audition: false
+    readonly property bool transitionsEnabled: setting("transitionsEnabled", true)
+    onTransitionsEnabledChanged: if (!transitionsEnabled) audition = false
     readonly property string effectMode: setting("transition", "contagion")
     readonly property string sourceFrame: Transition.imageUrl(VideoWallpaperService.imageFor(current), true)
     readonly property string targetFrame: Transition.imageUrl(VideoWallpaperService.imageFor(selected), true)
     readonly property bool outlineReady: !!Transition.outlinePair("outline", WallFx.OutlineService.maps, targetFrame)
-    readonly property bool canAudition: sourceFrame !== "" && targetFrame !== "" && sourceFrame !== targetFrame
+    readonly property bool canAudition: transitionsEnabled && sourceFrame !== "" && targetFrame !== "" && sourceFrame !== targetFrame
         && Theme.getFillMode(SessionData.getMonitorWallpaperFillMode(targetName)) === Image.PreserveAspectCrop
     onSelectedChanged: {
         audition = false;

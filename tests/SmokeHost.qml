@@ -33,8 +33,11 @@ Daemon.WallFxDaemon {
         function transition(key: string): void {
             PluginService.savePluginData("hoshiWalFX", "transition", key);
         }
+        function transitionsEnabled(value: string): void {
+            PluginService.savePluginData("hoshiWalFX", "transitionsEnabled", value === "true");
+        }
         function transitionStatus(): string {
-            return JSON.stringify({mode: host.transitionMode, maps: Object.keys(WallFx.OutlineService.maps)});
+            return JSON.stringify({mode: host.transitionMode, active: WallFx.OutlineService.active, maps: Object.keys(WallFx.OutlineService.maps)});
         }
         function choose(key: string): string {
             for (const widget of options.item.form.content) {

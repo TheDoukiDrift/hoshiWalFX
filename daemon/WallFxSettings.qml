@@ -36,6 +36,12 @@ PluginSettings {
         color: Theme.surfaceText
         font.bold: true
     }
+    ToggleSetting {
+        settingKey: "transitionsEnabled"
+        label: qsTr("Shader transitions")
+        description: qsTr("Disable to use only the picker. DMS keeps its own wallpaper transition settings.")
+        defaultValue: true
+    }
     SelectionSetting {
         settingKey: "transition"
         label: qsTr("Transition")

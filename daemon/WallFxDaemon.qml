@@ -13,10 +13,20 @@ import "../transitions/TransitionState.js" as Transition
 PluginComponent {
     id: root
     readonly property string transitionMode: Transition.resolveMode(pluginData?.transition ?? "contagion", true).id
+    readonly property bool transitionsEnabled: pluginData?.transitionsEnabled ?? true
+    property bool initialized: false
     onTransitionModeChanged: WallFx.OutlineService.transitionMode = transitionMode
+    onTransitionsEnabledChanged: if (initialized) {
+        if (transitionsEnabled)
+            WallFx.OutlineService.start();
+        else
+            WallFx.OutlineService.stop();
+    }
     Component.onCompleted: {
         WallFx.OutlineService.transitionMode = transitionMode;
-        WallFx.OutlineService.start();
+        initialized = true;
+        if (transitionsEnabled)
+            WallFx.OutlineService.start();
     }
     Component.onDestruction: WallFx.OutlineService.stop()
 
@@ -43,7 +53,8 @@ PluginComponent {
     }
 
     function recordChange() {
-        Qt.callLater(WallFx.OutlineService.queueActiveWallpapers);
+        if (transitionsEnabled)
+            Qt.callLater(WallFx.OutlineService.queueActiveWallpapers);
         root.rememberPath(SessionData.wallpaperPath || "");
         if (SessionData.perMonitorWallpaper)
             root.rememberPath(SessionData.getMonitorWallpaper(CompositorService.getFocusedScreenName()) || "");
@@ -56,7 +67,7 @@ PluginComponent {
     }
 
     Variants {
-        model: CompositorService.isNiri ? SettingsData.getFilteredScreens("wallpaper") : []
+        model: root.transitionsEnabled && CompositorService.isNiri ? SettingsData.getFilteredScreens("wallpaper") : []
 
         WallFxScreen {
             required property var modelData

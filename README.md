@@ -116,6 +116,8 @@ For video wallpapers, the picker first shows the cached DMS poster. Muted playba
 
 The transition setting applies to all monitors. Existing transition settings are preserved.
 
+To use only the picker, turn off **Shader transitions** in **DMS Settings → Plugins → HoshiWalFX**. This disables HoshiWalFX transitions, transition previews and automatic Outline map preparation; wallpaper changes and any transition configured in DMS still work. Turning it back on restores the selected HoshiWalFX transition. The setting is enabled by default.
+
 | Transition | Silhouette map required | Fallback when unavailable |
 |---|---:|---|
 | Contagion | No | — |

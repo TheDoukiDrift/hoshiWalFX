@@ -27,7 +27,7 @@ def wait_for(probe, process, timeout=15):
     raise RuntimeError(f"timed out waiting for PID {process.pid}; exit={process.poll()}")
 
 
-def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subject_modes, light, still):
+def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subject_modes, light, still, picker_only):
     runtime = work / "run"
     runtime.mkdir(mode=0o700)
     env = os.environ.copy()
@@ -208,6 +208,35 @@ def main(shell, work, backdrop, outline_runtime, video, picker, showcase, subjec
                         w, h = img.size
                         r, g, _ = img.convert("RGB").getpixel((w // 20, h // 8))
                         return 50 < r < 100 and g < 30
+
+                status = lambda: json.loads(ipc("wallfxTest", "transitionStatus"))
+                assert status()["active"], "Outline should start when the new setting is absent"
+                ipc("wallfxTest", "transition", "dissolve")
+                wait_for(lambda: status()["mode"] == "dissolve", ui)
+                toggle()
+                wait_for(opened, ui)
+                wait_for(picker_at_rest, ui)
+                keys("forest")
+                wait_for(lambda: sample(True)[GREEN] > .005, ui)
+                keys("-M", "ctrl", "p", "-m", "ctrl")
+                wait_for(lambda: (s := sample(True))[RED] > .1 and s[GREEN] > .1, ui)
+                ipc("wallfxTest", "transitionsEnabled", "false")
+                wait_for(lambda: not status()["active"] and picker_at_rest(), ui)
+                keys("-M", "ctrl", "p", "-m", "ctrl")
+                time.sleep(.5)
+                assert opened() and picker_at_rest(), "disabled transition preview changed the picker"
+                keys("-k", "Return")
+                wait_for(lambda: not opened(), ui)
+                wait_for(lambda: sample()[GREEN] > .95, ui)
+                assert "hoshiwalfx" not in layers(), "disabled transition created a layer"
+                set_wall("from")
+                wait_for(lambda: sample()[RED] > .95, ui)
+                ipc("wallfxTest", "transitionsEnabled", "true")
+                wait_for(lambda: status()["active"], ui)
+                assert status()["mode"] == "dissolve", "reenabling lost the selected transition"
+                print("Picker-only toggle, apply and restore passed", flush=True)
+                if picker_only:
+                    return
 
                 toggle()
                 wait_for(opened, ui)
@@ -557,6 +586,7 @@ if __name__ == "__main__":
     parser.add_argument("--outline-runtime", type=Path, help="test Outline using a prepared runtime and synthetic cached maps")
     parser.add_argument("--video", action="store_true", help="test transitions to, from and between native video wallpapers")
     parser.add_argument("--picker", action="store_true", help="exercise the overlay with wtype")
+    parser.add_argument("--picker-only", action="store_true", help="test the picker with shader transitions disabled")
     parser.add_argument("--showcase", type=Path, help="capture all six views using this wallpaper and its folder")
     parser.add_argument("--subject-modes", action="store_true", help="exercise Hold, Trace and Depth with prewarmed maps")
     parser.add_argument("--light", action="store_true", help="start DMS with its light theme")
@@ -564,9 +594,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.video and args.outline_runtime:
         parser.error("--video and --outline-runtime are separate smoke scenarios")
-    if args.showcase and (not args.showcase.is_file() or args.video or args.picker or args.outline_runtime):
+    if args.showcase and (not args.showcase.is_file() or args.video or args.picker or args.picker_only or args.outline_runtime):
         parser.error("--showcase takes an existing image and runs separately")
-    if args.subject_modes and (not args.outline_runtime or args.picker or args.video or args.showcase):
+    if args.subject_modes and (not args.outline_runtime or args.picker or args.picker_only or args.video or args.showcase):
         parser.error("--subject-modes requires --outline-runtime and runs separately")
-    main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime, args.video, args.picker,
-         args.showcase.resolve() if args.showcase else None, args.subject_modes, args.light, args.still)
+    main(args.shell.resolve(), args.work.resolve(), args.backdrop, args.outline_runtime, args.video, args.picker or args.picker_only,
+         args.showcase.resolve() if args.showcase else None, args.subject_modes, args.light, args.still, args.picker_only)
